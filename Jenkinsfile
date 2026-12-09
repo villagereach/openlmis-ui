@@ -48,7 +48,7 @@ pipeline {
         stage('Build') {
             steps {
                 script {
-                    sh "docker build --build-arg BASE_PATH=$BASE_PATH -t ${IMAGE}:${VERSION} ."
+                    sh "docker build --target runtime --build-arg BASE_PATH=$BASE_PATH -t ${IMAGE}:${VERSION} ."
                 }
             }
             post {
