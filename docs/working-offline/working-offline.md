@@ -1,10 +1,11 @@
 # Working Offline
 
 Adjustments, Issue and Receive at your home facility can use downloaded data, save drafts and
-submit events without a connection. Home, Offline Events, downloaded home-facility Stock On Hand, saved Stock Cards and
-Physical Inventory drafts opened online on this device also open offline. Stock events at
-supervised facilities need a connection and are sent directly to the server. They do not save
-drafts on this device or join its upload queue. Unpack is not available in SELV.
+submit events without a connection. Home, Offline Events, downloaded home-facility Stock On Hand,
+saved Stock Cards and Physical Inventory drafts opened online on this device also open offline.
+Stock events for supervised facility and program pairs need a connection and are sent directly
+to the server. They do not save drafts on this device or join its upload queue. Unpack is not
+available in SELV.
 Saved requisitions and saved approval batches also reopen offline. Transaction History, other
 stock pages, administration, printing and PDF downloads need a connection.
 
@@ -145,9 +146,9 @@ Saved On This Device before closing the browser. Counts remain on the device aft
 and are available when the same user signs in again. If the draft changes in another tab,
 choose Load Saved Draft to use that tab's counts, or Keep My Counts to replace them with yours.
 
-Save and Delete need a connection. Submit checks the counts first, then asks you to connect
-before submitting. Nothing is sent automatically when the connection returns. The page keeps
-your counts; reopening the draft online refreshes its stock balances.
+History, Save and Delete Draft need a connection. Submit checks the counts first, then asks you
+to connect before submitting. Nothing is sent automatically when the connection returns. The page
+keeps your counts; reopening the draft online refreshes its stock balances.
 
 Earlier Counts On This Device means this device has edited counts for a draft that is no longer the
 current server draft. Those counts are kept separately and are not sent to the server or offered

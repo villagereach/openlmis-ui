@@ -13,6 +13,30 @@ Keep each document focused on its audience:
   code and committed with the PR. Include a team summary, mapped API calls and UI/UX decisions.
   Update the plan in the same PR whenever implementation departs from it.
 
+## SELV Divergences
+
+These fork rules take precedence over the core guidance below. Details are in
+[plans/FM-219.md](plans/FM-219.md).
+
+- Adjustments, Issue and Receive use `FacilityProgramSelector` instead of per-program cards.
+  Supervised pairs post online only; home pairs retain device drafts, downloads and the queue.
+- Configured Issue/Receive reasons lock editable lines while preserving comments. Frozen events
+  stay unchanged; an unreadable reason does not stop unrelated home downloads.
+- Unpack and One Network are hidden; retained routes redirect to Home. Notifications offer Email only.
+- Offer en/pt only, defaulting to pt. Keep the other catalogs synced and RTL support intact.
+- Use SELV's five fixed PDF templates and requisition print endpoint.
+- Products carry temperature and volume; single requisitions show cold chain capacity, warn when
+  exceeded and merge capacity/volume into `extraData`. Batch saves remain quantity-only.
+- Batch Approve opens the district summary, then district requisitions and the shared editors.
+  District/all approvals have no confirmation; use the existing partial-result recovery.
+- DHIS2 uses its own server, dataset and element screens, scoped sync and period mapping rights.
+  Never retain passwords in query data; preserve a blank edit password through a fresh save read.
+- Exchange Rate uses SELV's current/history readers and a New Rate dialog.
+- Supply lines support add/edit/delete dialogs; Program stays read-only on Edit.
+- `SelvDeleteDialog` closes on a refused delete and shows the resolved failure in a toast.
+- Physical Inventory uses bulk Deactivate Selected for saved active zero-stock lines. History
+  needs a connection; device drafts remain available offline.
+
 ## Commands
 
 See [README.md](README.md#scripts) for all scripts. Use pnpm only.
