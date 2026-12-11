@@ -138,7 +138,6 @@ const KINDS = {
     PickerRoute: AdjustmentPickerRoute,
     EditorRoute: AdjustmentEditorRoute,
     PairEditorRoute: AdjustmentPairEditorRoute,
-    copy: 'stock-adjustment',
     counterparty: null,
     products: 'stock-cards',
   },
@@ -147,7 +146,6 @@ const KINDS = {
     PickerRoute: IssuePickerRoute,
     EditorRoute: IssueEditorRoute,
     PairEditorRoute: IssuePairEditorRoute,
-    copy: 'stock-issue',
     counterparty: 'validDestinations',
     products: 'stock-cards',
   },
@@ -156,13 +154,12 @@ const KINDS = {
     PickerRoute: ReceivePickerRoute,
     EditorRoute: ReceiveEditorRoute,
     PairEditorRoute: ReceivePairEditorRoute,
-    copy: 'stock-receive',
     counterparty: 'validSources',
     products: 'approved-products',
   },
 } as const;
 describe.each(Object.keys(KINDS) as (keyof typeof KINDS)[])('%s', (kind) => {
-  const { eventKind, PickerRoute, EditorRoute, PairEditorRoute, copy, counterparty, products } =
+  const { eventKind, PickerRoute, EditorRoute, PairEditorRoute, counterparty, products } =
     KINDS[kind];
   const PICKER = `/stock-management/${kind}` as const;
   const grants = [`STOCK_ADJUST|${HOME}|${FP}`, `STOCK_ADJUST|${HOME}|${EM}`];
@@ -337,7 +334,7 @@ describe.each(Object.keys(KINDS) as (keyof typeof KINDS)[])('%s', (kind) => {
       await user.click(screen.getByRole('option', { name: 'Essential Meds' }));
       await user.click(screen.getByRole('button', { name: 'facility-program.search' }));
       expect(
-        await screen.findByRole('heading', { name: `selv.${copy}.editor-title` }),
+        await screen.findByRole('heading', { name: 'selv.stock-events.editor-title' }),
       ).toBeInTheDocument();
       expect(router.state.location.pathname).toBe(`${PICKER}/${HOME}/${EM}`);
       expect(fetchFacility).toHaveBeenCalledWith(HOME);
@@ -573,7 +570,7 @@ describe.each(Object.keys(KINDS) as (keyof typeof KINDS)[])('%s', (kind) => {
       expect(screen.queryByRole('button', { name: 'stock-events.submit' })).not.toBeInTheDocument();
       await waitFor(() => expect(fetchPermissionStrings).toHaveBeenCalledWith('other'));
       await act(async () => finish(rights));
-      await screen.findByRole('heading', { name: `selv.${copy}.editor-title` });
+      await screen.findByRole('heading', { name: 'selv.stock-events.editor-title' });
       expect(
         screen.queryByRole('textbox', { name: 'stock-events.field-of' }),
       ).not.toBeInTheDocument();
@@ -589,11 +586,11 @@ describe.each(Object.keys(KINDS) as (keyof typeof KINDS)[])('%s', (kind) => {
         expect(caught).toHaveProperty('message', 'Missing right STOCK_ADJUST');
       });
       renderRoute(`${PICKER}/${FP}`, { onCaughtError });
-      await screen.findByRole('heading', { name: `selv.${copy}.editor-title` });
+      await screen.findByRole('heading', { name: 'selv.stock-events.editor-title' });
       vi.mocked(fetchPermissionStrings).mockResolvedValue([]);
       act(() => useLoginData.setState({ referenceDataUserId: 'other' }));
       expect(
-        screen.queryByRole('heading', { name: `selv.${copy}.editor-title` }),
+        screen.queryByRole('heading', { name: 'selv.stock-events.editor-title' }),
       ).not.toBeInTheDocument();
       expect(await screen.findByRole('heading', { name: 'no-access.title' })).toBeInTheDocument();
       await waitFor(() => expect(fetchPermissionStrings).toHaveBeenCalledWith('other'));
@@ -619,7 +616,7 @@ describe.each(Object.keys(KINDS) as (keyof typeof KINDS)[])('%s', (kind) => {
         `STOCK_CARDS_VIEW|${HOME}|${FP}`,
       ]);
       renderRoute(`${PICKER}/${FP}`);
-      await screen.findByRole('heading', { name: `selv.${copy}.editor-title` });
+      await screen.findByRole('heading', { name: 'selv.stock-events.editor-title' });
       if (products === 'stock-cards') {
         expect(fetchEventStockCards).toHaveBeenCalledWith({ facilityId: HOME, programId: FP });
         expect(fetchApprovedProducts).not.toHaveBeenCalled();
@@ -662,7 +659,7 @@ describe.each(Object.keys(KINDS) as (keyof typeof KINDS)[])('%s', (kind) => {
       renderRoute(`${PICKER}/${FP}`, { onCaughtError });
 
       expect(await screen.findByRole('heading', { name: 'no-access.title' })).toBeInTheDocument();
-      expect(screen.queryByText(`selv.${copy}.editor-title`)).not.toBeInTheDocument();
+      expect(screen.queryByText('selv.stock-events.editor-title')).not.toBeInTheDocument();
       expect(onCaughtError).toHaveBeenCalled();
       assertRouteWarning();
     });
@@ -715,7 +712,7 @@ describe.each(Object.keys(KINDS) as (keyof typeof KINDS)[])('%s', (kind) => {
 
     it('leaves default paging and an empty keyword out of navigation links', async () => {
       const { router } = renderRoute(`${PICKER}/${FP}`);
-      await screen.findByRole('heading', { name: `selv.${copy}.editor-title` });
+      await screen.findByRole('heading', { name: 'selv.stock-events.editor-title' });
 
       await act(() =>
         router.navigate({
