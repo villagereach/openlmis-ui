@@ -513,7 +513,6 @@ function InventoryList({
     <div className="flex flex-col gap-4">
       <SelvInventoryDeleteDialog
         target={search.deleteItem}
-        selection={selection}
         canEdit={canEdit}
         onClose={closeDialog}
         focusAfterDelete={focusAfterDelete}

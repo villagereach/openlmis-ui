@@ -108,11 +108,13 @@ function CurrentRate() {
           <dl className="grid gap-4 @2xl/main:grid-cols-2">
             <div>
               <dt className="text-muted-foreground text-sm">{t('exchange-rates.valid-from')}</dt>
-              <dd>{formatTimestamp(data.validFrom, i18n.language, { time: 'short', timeZone })}</dd>
+              <dd className="font-medium">
+                {formatTimestamp(data.validFrom, i18n.language, { time: 'short', timeZone })}
+              </dd>
             </div>
             <div>
               <dt className="text-muted-foreground text-sm">{t('exchange-rates.entered-by')}</dt>
-              <dd>{data.createdByName}</dd>
+              <dd className="font-medium">{data.createdByName}</dd>
             </div>
           </dl>
         </CardContent>

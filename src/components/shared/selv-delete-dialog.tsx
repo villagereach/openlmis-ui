@@ -3,7 +3,6 @@ import { Loader2Icon, Trash2Icon } from 'lucide-react';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { ErrorAlert } from '@/components/display/dialog-parts';
 import { useDialogTarget } from '@/components/form-dialog/use-dialog-target';
 import {
   AlertDialog,
@@ -27,10 +26,8 @@ export function SelvDeleteDialog({
   remove,
   queryKey,
   onClose,
-  errorToast = false,
   focusAfterDelete,
 }: {
-  errorToast?: boolean;
   focusAfterDelete: () => HTMLElement | null;
   target: string | undefined;
   title: string;
@@ -48,8 +45,8 @@ export function SelvDeleteDialog({
     onError: (error) => {
       reportApiError(error);
       const description = apiErrorText(error, 'error.description', t, { write: true });
-      if (errorToast && description !== null)
-        toast.error(t('selv-admin.delete-error'), { description });
+      if (description !== null) toast.error(t('selv-admin.delete-error'), { description });
+      close();
     },
     onSuccess: () => {
       void cache.invalidateQueries({ queryKey });
@@ -80,12 +77,6 @@ export function SelvDeleteDialog({
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
-        {mutation.isError && (
-          <ErrorAlert
-            title={t('selv-admin.delete-error')}
-            description={apiErrorText(mutation.error, 'error.description', t, { write: true })}
-          />
-        )}
         <AlertDialogFooter>
           <AlertDialogCancel ref={cancel} disabled={mutation.isPending}>
             {t('dialog.cancel')}

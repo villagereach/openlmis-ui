@@ -3740,7 +3740,7 @@
   "scan.ready": "Pronto para ler",
   "scan.working": "A verificar a leitura...",
   "selv-admin.delete": "Eliminar",
-  "selv-admin.delete-error": "Não foi possível eliminar o registo.",
+  "selv-admin.delete-error": "Não Foi Possível Eliminar",
   "selv-admin.deleted": "Registo eliminado",
   "selv-admin.deleted-description": "O registo foi eliminado permanentemente.",
   "selv-admin.required": "Este campo é obrigatório.",
