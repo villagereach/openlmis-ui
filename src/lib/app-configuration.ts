@@ -6,7 +6,9 @@ const CACHE_KEY = 'openlmis-ui.app-configuration';
 const LOAD_TIMEOUT_MS = 3000;
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 
-export const DEFAULT_LOGO_URL = `${import.meta.env.BASE_URL}olmis.png`;
+export const DEFAULT_LOGO_URL = `${import.meta.env.BASE_URL}selv-logo.png`;
+
+export const DEFAULT_HEADER_LOGO_URL = `${import.meta.env.BASE_URL}selv-logo-header.png`;
 
 export const APPEARANCES = ['light', 'dark', 'system'] as const;
 
@@ -102,8 +104,13 @@ export function getAppName(configuration: AppConfiguration): string {
   return configuration.appName ?? appConfig.BRAND;
 }
 
-export function getLogoUrl(configuration: AppConfiguration): string {
-  return configuration.logo?.url ?? DEFAULT_LOGO_URL;
+export function getLogoUrl(
+  configuration: AppConfiguration,
+  slot: 'auth' | 'header' = 'auth',
+): string {
+  return (
+    configuration.logo?.url ?? (slot === 'header' ? DEFAULT_HEADER_LOGO_URL : DEFAULT_LOGO_URL)
+  );
 }
 
 export function useAppName(): string {
@@ -114,8 +121,8 @@ export function useShowAppName(): boolean {
   return useAppConfigurationStore((state) => state.configuration.showAppName);
 }
 
-export function useLogoUrl(): string {
-  return useAppConfigurationStore((state) => getLogoUrl(state.configuration));
+export function useLogoUrl(slot: 'auth' | 'header' = 'auth'): string {
+  return useAppConfigurationStore((state) => getLogoUrl(state.configuration, slot));
 }
 
 export function applyBranding(configuration: AppConfiguration): void {

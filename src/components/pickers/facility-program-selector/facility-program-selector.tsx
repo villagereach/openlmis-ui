@@ -49,7 +49,8 @@ const fromValues = (values: CompleteSelection): FacilityProgramSelection => ({
 type FacilityProgramSelectorProps = {
   children?: ReactNode;
   options: FacilityProgramOptions;
-  programUnavailable?: (programId: string) => string | undefined;
+  programUnavailable?: (programId: string, facilityId?: string) => string | undefined;
+  unavailableDisplay?: 'inline' | 'tooltip';
   applied: FacilityProgramSelection;
   onSearch: (selection: CompleteSelection) => void;
   onDraftChange: (draft: FacilityProgramSelection) => void;
@@ -59,6 +60,7 @@ export const FacilityProgramSelector = memo(function FacilityProgramSelector({
   children,
   options,
   programUnavailable,
+  unavailableDisplay = 'tooltip',
   applied,
   onSearch,
   onDraftChange,
@@ -72,7 +74,7 @@ export const FacilityProgramSelector = memo(function FacilityProgramSelector({
     validators: { onDynamic: selectionSchema },
     listeners: { onChange: ({ formApi }) => onDraftChange(fromValues(formApi.state.values)) },
     onSubmit: ({ value, formApi }) => {
-      if (programUnavailable?.(value.programId)) return;
+      if (programUnavailable?.(value.programId, value.facilityId) !== undefined) return;
       onSearch(value);
       formApi.reset(value);
     },
@@ -83,6 +85,7 @@ export const FacilityProgramSelector = memo(function FacilityProgramSelector({
   });
   const mode = useStore(form.store, (state) => state.values.mode);
   const programId = useStore(form.store, (state) => state.values.programId);
+  const facilityId = useStore(form.store, (state) => state.values.facilityId);
 
   const { mode: startMode, programId: startProgram, facilityId: startFacility } = start;
   useEffect(() => {
@@ -96,19 +99,21 @@ export const FacilityProgramSelector = memo(function FacilityProgramSelector({
     form.setFieldValue('facilityId', values.facilityId);
   };
 
-  const unavailableProgram = programId ? programUnavailable?.(programId) : undefined;
+  const unavailableProgram = programId ? programUnavailable?.(programId, facilityId) : undefined;
   const programs = mode === 'my' ? options.myPrograms : options.supervisedPrograms;
   const programItems = programs.map((program) => ({
     value: program.id,
-    disabled: Boolean(programUnavailable?.(program.id)),
-    description: programUnavailable?.(program.id),
+    disabled:
+      programUnavailable?.(program.id, mode === 'my' ? options.home?.id : undefined) !== undefined,
+    description: programUnavailable?.(program.id, mode === 'my' ? options.home?.id : undefined),
     label: recordLabel(program),
   }));
   const facilityItems = programId
     ? options.facilitiesFor(programId).map((facility) => ({
         value: facility.id,
         label: recordLabel(facility),
-        description: facility.code,
+        description: programUnavailable?.(programId, facility.id) ?? facility.code,
+        disabled: programUnavailable?.(programId, facility.id) !== undefined,
       }))
     : [];
 
@@ -132,7 +137,8 @@ export const FacilityProgramSelector = memo(function FacilityProgramSelector({
             items={programItems}
             label={t('facility-program.program')}
             labelAction={
-              unavailableProgram && (
+              unavailableProgram &&
+              unavailableDisplay === 'tooltip' && (
                 <FieldAbout
                   description={unavailableProgram}
                   label={t('facility-program.program')}
@@ -238,7 +244,12 @@ export const FacilityProgramSelector = memo(function FacilityProgramSelector({
           </form.AppField>
         }
         search={
-          <Button disabled={Boolean(programUnavailable?.(programId))} size="lg" type="submit">
+          <Button
+            disabled={programUnavailable?.(programId, facilityId) !== undefined}
+            aria-description={unavailableProgram || undefined}
+            size="lg"
+            type="submit"
+          >
             <SearchIcon data-icon="inline-start" />
             {t('facility-program.search')}
           </Button>
@@ -248,6 +259,9 @@ export const FacilityProgramSelector = memo(function FacilityProgramSelector({
         {mode === 'my' ? programField : facilityField}
         {children}
       </SelectorFrame>
+      {unavailableProgram && unavailableDisplay === 'inline' && (
+        <p className="mt-4 text-muted-foreground text-sm">{unavailableProgram}</p>
+      )}
     </form>
   );
 });

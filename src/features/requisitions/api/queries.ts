@@ -1,4 +1,5 @@
 import { type QueryClient, type QueryFunctionContext, queryOptions } from '@tanstack/react-query';
+import { fetchOrderablesByIdentities } from '@/features/reference-data/api/api';
 import {
   currencySettingsOptions,
   processingPeriodOptions,
@@ -6,6 +7,7 @@ import {
 } from '@/features/reference-data/api/queries';
 import {
   fetchApprovalList,
+  fetchAvailableCceCapacity,
   fetchBatchRequisitions,
   fetchConvertList,
   fetchPeriodsForInitiate,
@@ -14,6 +16,7 @@ import {
   fetchUnskipSetting,
   searchRequisitions,
 } from '@/features/requisitions/api/api';
+import { fetchSelvDistrict, fetchSelvSummary } from '@/features/requisitions/api/selv-batch-api';
 import { LOCAL_LIST_KEY } from '@/features/requisitions/hooks/use-offline-copies';
 import { type ApprovalSearch, toApprovalQuery } from '@/features/requisitions/lib/approval-search';
 import { type ConvertSearch, toConvertQuery } from '@/features/requisitions/lib/convert-search';
@@ -23,6 +26,11 @@ import {
   savedApprovedOptions,
   savedProductsOptions,
 } from '@/features/requisitions/lib/offline-single';
+import {
+  type SelvDistrictSearch,
+  summarizeDistricts,
+  summaryIdentities,
+} from '@/features/requisitions/lib/selv-batch-summary';
 import type {
   InitiateQuery,
   RequisitionRecord,
@@ -33,6 +41,14 @@ import { queryKeys } from '@/lib/key-factory';
 import { LocalDataUnavailableError, onlineOrDevice } from '@/lib/local-data';
 import { isDeviceAccess } from '@/lib/offline-access';
 import { isOnline } from '@/lib/online';
+
+export const availableCceCapacityOptions = (facilityId: string) =>
+  queryOptions({
+    queryKey: [...queryKeys.requisitions.all, 'cceCapacity', facilityId],
+    queryFn: () => fetchAvailableCceCapacity(facilityId),
+    staleTime: 30_000,
+    retry: false,
+  });
 
 export const requisitionSearchOptions = (
   params: RequisitionsQuery,
@@ -143,4 +159,33 @@ export const batchRequisitionsOptions = (ids: readonly string[]) =>
     queryKey: [...queryKeys.requisitions.all, 'batch', ids] as const,
     queryFn: () => fetchBatchRequisitions(ids),
     staleTime: 60_000,
+  });
+
+export const selvSummaryOptions = (program: string, period: string) =>
+  queryOptions({
+    queryKey: [...queryKeys.requisitions.all, 'selv-summary', program, period],
+    queryFn: async () => {
+      const summary = await fetchSelvSummary(program, period);
+      const products = await fetchOrderablesByIdentities(summaryIdentities(summary));
+      return { summary, ...summarizeDistricts(summary, products) };
+    },
+  });
+export const districtOptions = (search: SelvDistrictSearch, nodes: readonly string[]) =>
+  queryOptions({
+    queryKey: [
+      ...queryKeys.requisitions.all,
+      'approval',
+      'selv',
+      search.program,
+      search.processingPeriod,
+      search.district,
+      nodes,
+    ],
+    queryFn: async () => {
+      if (!search.program || !search.processingPeriod || !search.district)
+        return { content: [], totalElements: 0, totalPages: 0 };
+      const summary = await fetchSelvSummary(search.program, search.processingPeriod);
+      const content = await fetchSelvDistrict(summary, search.district, nodes);
+      return { content, totalElements: content.length, totalPages: 1 };
+    },
   });

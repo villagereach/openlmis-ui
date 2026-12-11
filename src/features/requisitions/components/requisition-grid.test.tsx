@@ -197,7 +197,7 @@ it.each([1000, 390])(
   async (width) => {
     vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(width);
     const user = userEvent.setup();
-    render(<Harness />);
+    render(<Harness initial={{ detailSize: 10 }} />);
     expect(screen.getByText('Category A')).toBeInTheDocument();
     if (width >= 672) expect(screen.getByText('Medicine 0', { exact: true })).toBeInTheDocument();
     if (width >= 672) expect(screen.getAllByText('$24.00')).toHaveLength(1);
@@ -295,6 +295,7 @@ it('keeps template-hidden lines hidden and newly skipped lines visible until a r
         })),
       }}
       editable
+      initial={{ detailSize: 10 }}
     />,
   );
   expect(screen.queryByText(/^Medicine 0/)).not.toBeInTheDocument();

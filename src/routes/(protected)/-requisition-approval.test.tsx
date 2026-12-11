@@ -27,6 +27,8 @@ import { Route } from '@/routes/(protected)/_protected.requisitions.approve';
 vi.mock('@/lib/feature-flags', () => ({ useFlag: vi.fn(() => false) }));
 vi.mock('@/features/auth/api/api', () => ({ fetchPermissionStrings: vi.fn() }));
 vi.mock('@/features/reference-data/api/api', () => ({
+  fetchProcessingSchedules: vi.fn(async () => []),
+  fetchProcessingPeriods: vi.fn(async () => []),
   fetchCurrencySettings: vi.fn(async () => ({ timeZoneId: 'UTC' })),
   storedTimeZone: vi.fn(() => null),
   fetchUserRecord: vi.fn(async () => ({

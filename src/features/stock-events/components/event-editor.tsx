@@ -123,6 +123,7 @@ import {
   approvedScanProduct,
   catalogScanProduct,
 } from '@/features/stock-events/lib/scan-products';
+import { lockEventLineReasons } from '@/features/stock-events/lib/selv-event-policy';
 import type { StockEventDelivery } from '@/features/stock-events/lib/stock-event-delivery';
 import { createStockEventContext } from '@/features/stock-events/lib/stock-event-local';
 import type { StockEventDisplay } from '@/features/stock-events/lib/stock-event-queue';
@@ -186,6 +187,7 @@ export type EventSearch = {
 type Props = {
   kind: ConfiguredEventKind;
   defaultReasonId?: string;
+  homePair?: boolean;
   kitUnpackReasonIds?: KitUnpackReasonIds;
   children: ReactNode;
   facilityId: string;
@@ -204,6 +206,7 @@ const EMPTY_LOOKUP: never[] = [];
 export function EventEditor({
   kind,
   defaultReasonId,
+  homePair = true,
   kitUnpackReasonIds,
   children,
   facilityId,
@@ -218,7 +221,10 @@ export function EventEditor({
   deviceDisplay,
 }: Props) {
   const { t, i18n } = useTranslation();
-  const config: EventKindConfig = EVENT_KINDS[kind];
+  const config: EventKindConfig = useMemo(
+    () => (homePair ? EVENT_KINDS[kind] : { ...EVENT_KINDS[kind], drafts: null }),
+    [kind, homePair],
+  );
   const online = useOnline();
   const queryClient = useQueryClient();
   const today = toDateValue(new Date());
@@ -229,15 +235,20 @@ export function EventEditor({
       products.from === 'stock-cards' ? products.cardFilter(cards, today) : [],
     [products, today],
   );
-  const bundleScope = homeStockDataset(config)
-    ? homeStockScope({ facilityId, programId }, facilityTypeId)
-    : undefined;
-  const receiveScope = receiveDevice({ facilityId, programId }, facilityTypeId, online);
-  const device = bundleScope && receiveCatalogDataset(config) ? receiveScope : undefined;
+  const bundleScope =
+    homePair && homeStockDataset(config)
+      ? homeStockScope({ facilityId, programId }, facilityTypeId)
+      : undefined;
+  const receiveScope = {
+    ...receiveDevice({ facilityId, programId }, facilityTypeId, online),
+    allowDevice: homePair,
+  };
+  const device = receiveCatalogDataset(config) ? receiveScope : undefined;
   const stockOptions = eventStockCardsOptions({ facilityId, programId }, bundleScope);
   const validOptions = eventValidReasonsOptions(
     { program: programId, facilityType: facilityTypeId },
     bundleScope,
+    defaultReasonId,
   );
   const needsKitContents = config.contents.type === 'kit';
   const reasonOptions = needsKitContents ? reasonsOptions() : validOptions;
@@ -246,8 +257,13 @@ export function EventEditor({
     enabled: canViewStock && !needsKitContents && config.reasons !== null,
   });
   const reasons = useMemo(
-    () => (reasonsQuery.data && config.reasons ? config.reasons(reasonsQuery.data) : EMPTY_LOOKUP),
-    [reasonsQuery.data, config],
+    () =>
+      reasonsQuery.data && config.reasons
+        ? defaultReasonId
+          ? reasonsQuery.data.map((assignment) => assignment.reason)
+          : config.reasons(reasonsQuery.data)
+        : EMPTY_LOOKUP,
+    [reasonsQuery.data, config, defaultReasonId],
   );
   const kitReasonsQuery = useQuery({
     ...reasonsOptions(),
@@ -396,6 +412,8 @@ export function EventEditor({
   }, [form]);
   const submission = useDeviceSubmission({
     kind,
+    homePair,
+    defaultReasonId,
     facilityId,
     programId,
     canViewStock,
@@ -514,10 +532,15 @@ export function EventEditor({
   }, [focusField, search.keyword, search.page, cards]);
   const add = (candidate: EventLineCandidate, hasLotsOfProduct: boolean) => {
     if (!ready || submitted || refusal || pending) return;
-    const next = newEventLine(candidate, lastAdded.current, today, {
-      ...lineOptions,
-      productHasLots: hasLotsOfProduct,
-    });
+    const next = lockEventLineReasons(
+      [
+        newEventLine(candidate, lastAdded.current, today, {
+          ...lineOptions,
+          productHasLots: hasLotsOfProduct,
+        }),
+      ],
+      defaultReasonId,
+    )[0];
     lastAdded.current = next;
     form.setFieldValue('lines', (current) => [next, ...current]);
     clearFilter();
@@ -727,7 +750,7 @@ export function EventEditor({
       hasLotsOf = () => found.productHasLots;
     }
     let deviceLots: NewLot[] = [];
-    if (config.newLots === 'manual-and-scan') {
+    if (homePair && config.newLots === 'manual-and-scan') {
       try {
         deviceLots = await queryClient.fetchQuery(deviceNewLotsOptions());
       } catch {
@@ -788,11 +811,14 @@ export function EventEditor({
       action = resolution.next;
     }
     if (stale()) return;
-    const next = applyScanCount(form.state.values.lines, action, {
-      ...lineOptions,
-      previousLine: lastAdded.current,
-      productHasLots: action.type === 'add' && hasLotsOf(action.card.orderable.id),
-    });
+    const next = lockEventLineReasons(
+      applyScanCount(form.state.values.lines, action, {
+        ...lineOptions,
+        previousLine: lastAdded.current,
+        productHasLots: action.type === 'add' && hasLotsOf(action.card.orderable.id),
+      }),
+      defaultReasonId,
+    );
     const countedKey = action.type === 'count' ? action.lineKey : next[0].key;
     if (action.type === 'add') lastAdded.current = next[0];
     form.setFieldValue('lines', next);
@@ -1032,6 +1058,7 @@ export function EventEditor({
                             fitContent={fitContent}
                             containerWidth={width}
                             reasonRequired={reasonRequired}
+                            reasonLocked={!!defaultReasonId}
                             form={form}
                             lines={filtered}
                             reasons={reasons}

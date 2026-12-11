@@ -23,9 +23,11 @@ import type {
   InventoryStockLine,
   InventorySummary,
   PhysicalInventoryDraft,
+  PhysicalInventoryHistory,
 } from '@/features/stock-events/lib/physical-inventory-types';
 import { client } from '@/integrations/axios';
 import { fetchReport } from '@/lib/fetch-report';
+import { selvReportUrl } from '@/lib/selv-reports';
 import { assertSessionScope, getSessionScope } from '@/lib/session-scope';
 import type { Page } from '@/lib/types';
 
@@ -37,6 +39,31 @@ export async function fetchPhysicalInventoryDraft({
     params: { program: programId, facility: facilityId, isDraft: true },
   });
   return data[0] ?? null;
+}
+
+export async function fetchPhysicalInventoryHistory({ programId, facilityId }: InventoryScope) {
+  const { data } = await client.get<PhysicalInventoryHistory[]>('/physicalInventories', {
+    params: { program: programId, facility: facilityId },
+  });
+  return data;
+}
+
+export async function fetchExistingInventoryLotCodes(codes: readonly string[]) {
+  const exactCode = [...new Set(codes)];
+  if (!exactCode.length) return [];
+  const found = new Set<string>();
+  let page = 0;
+  let totalPages = 1;
+  do {
+    const { data } = await client.get<Page<LotSummary>>('/lots', {
+      params: { exactCode, ...(page ? { page } : {}) },
+      paramsSerializer: { indexes: null },
+    });
+    for (const lot of data.content) if (exactCode.includes(lot.lotCode)) found.add(lot.lotCode);
+    totalPages = data.totalPages ?? 1;
+    page++;
+  } while (page < totalPages);
+  return [...found];
 }
 
 export async function startPhysicalInventory(
@@ -169,8 +196,8 @@ export async function fetchEligibleInventoryProducts(
   return buildEligibleProducts(summaries, fulfills, products, lots);
 }
 
-export async function deactivateInventoryStockCard(stockCardId: string) {
-  await client.post(`/stockCards/${stockCardId}/deactivate`);
+export async function deactivateInventoryStockCards(stockCardIds: string[]) {
+  await client.post('/stockCards/deactivate', stockCardIds);
 }
 
 export async function createPhysicalInventoryLot(body: InventoryLotBody) {
@@ -186,6 +213,6 @@ export async function deletePhysicalInventory(id: string) {
 export async function submitPhysicalInventory(body: ReturnType<typeof inventorySubmitPayload>) {
   await client.post('/stockEvents', body);
 }
-export function fetchPhysicalInventoryReport(id: string, showInDoses: boolean, lang: string) {
-  return fetchReport(`/physicalInventories/${id}`, { format: 'pdf', showInDoses, lang });
+export function fetchPhysicalInventoryReport(id: string, _showInDoses: boolean, lang: string) {
+  return fetchReport(selvReportUrl('physicalInventory', { physInventoryId: id, lang }), undefined);
 }

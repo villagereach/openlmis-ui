@@ -1,7 +1,7 @@
 import { hashKey, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { type ColumnVisibilityState, createColumnHelper, useTable } from '@tanstack/react-table';
 import type { ParseKeys, TFunction } from 'i18next';
-import { EyeIcon, RefrigeratorIcon, SearchXIcon } from 'lucide-react';
+import { EyeIcon, RefrigeratorIcon, SearchXIcon, Trash2Icon } from 'lucide-react';
 import { use, useDeferredValue, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -15,7 +15,7 @@ import {
 } from '@/components/data-table/data-table';
 import { DataTablePagination } from '@/components/data-table/data-table-pagination';
 import type { ResponsiveColumn } from '@/components/data-table/responsive-columns';
-import { CardActions, useInCards } from '@/components/display/card-actions';
+import { RowActions } from '@/components/display/card-actions';
 import { CellText, TableCards, TableCardsSkeleton } from '@/components/display/table-cards';
 import { formatTimestamp } from '@/components/form/date-value';
 import { Button } from '@/components/ui/button';
@@ -117,30 +117,33 @@ function cellText(id: ColumnId, item: InventoryItem, context: CellContext, t: TF
 function ViewItem({ item }: { item: InventoryItem }) {
   const { t } = useTranslation();
   const { actions, stale } = use(InventoryRowsContext);
-  const inCards = useInCards();
   if (!actions) return null;
-  const name = t('cce-inventory.view-label', { name: item.referenceName });
-  if (inCards) {
-    return (
-      <CardActions
-        label={t('card-actions.actions-for', { name: item.referenceName })}
-        actions={[
-          {
-            id: 'view',
-            icon: <EyeIcon />,
-            label: t('cce-inventory.view'),
-            name,
-            disabled: stale,
-            onSelect: () => actions.details(item),
-          },
-        ]}
-      />
-    );
-  }
   return (
-    <Button aria-label={name} disabled={stale} onClick={() => actions.details(item)} size="sm">
-      {t('cce-inventory.view')}
-    </Button>
+    <RowActions
+      label={t('card-actions.actions-for', { name: item.referenceName })}
+      disabled={stale}
+      actions={[
+        {
+          id: 'view',
+          icon: <EyeIcon />,
+          label: t('cce-inventory.view'),
+          name: t('cce-inventory.view-label', { name: item.referenceName }),
+          onSelect: () => actions.details(item),
+        },
+        ...(actions.remove
+          ? [
+              {
+                id: 'delete',
+                icon: <Trash2Icon />,
+                destructive: true,
+                label: t('selv-admin.delete'),
+                name: t('cce-inventory.delete-label', { name: item.referenceName }),
+                onSelect: () => actions.remove?.(item),
+              },
+            ]
+          : []),
+      ]}
+    />
   );
 }
 
@@ -220,6 +223,7 @@ function useRowActions(canEdit: boolean) {
   return useMemo<InventoryRowActions>(
     () => ({
       details: (item) => openDialog({ item: item.id }),
+      remove: canEdit ? (item) => openDialog({ deleteItem: item.id }) : undefined,
       statusUpdate: canEdit ? (item) => openDialog({ item: item.id, action: 'status' }) : undefined,
     }),
     [openDialog, canEdit],
@@ -310,10 +314,11 @@ export function InventoryResults({
 }
 
 export function InventoryResultsSkeleton({
+  canEdit = false,
   cards,
   search,
   columns,
-}: Pick<ResultsProps, 'cards' | 'search' | 'columns'>) {
+}: Pick<ResultsProps, 'cards' | 'search' | 'columns'> & { canEdit?: boolean }) {
   const { table } = useInventoryTable({
     cards,
     data: NO_ITEMS,
@@ -327,7 +332,12 @@ export function InventoryResultsSkeleton({
   });
   const rowCount = toPaginationState(search, INVENTORY_PAGE_SIZE).pageSize;
   return cards ? (
-    <TableCardsSkeleton actions={1} rowCount={rowCount} table={table} title="referenceName" />
+    <TableCardsSkeleton
+      actions={canEdit ? 2 : 1}
+      rowCount={rowCount}
+      table={table}
+      title="referenceName"
+    />
   ) : (
     <DataTableSkeleton density="default" layout="auto" rowCount={rowCount} table={table} />
   );

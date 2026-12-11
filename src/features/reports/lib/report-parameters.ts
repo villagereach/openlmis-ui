@@ -6,6 +6,10 @@ import {
   staticChoices,
   toLookup,
 } from '@/features/reports/lib/report-lookups';
+import {
+  excludedReportFields,
+  reportFieldExcluded,
+} from '@/features/reports/lib/selv-report-exclusion';
 import type { ReportFormat, ReportTemplateParameter } from '@/features/reports/lib/types';
 import { dateValue } from '@/lib/date-value';
 import { toLatinDigits, wholeNumberText } from '@/lib/whole-number';
@@ -124,10 +128,28 @@ function fieldSchema(field: ReportField) {
 }
 
 export function reportParametersSchema(fields: readonly ReportField[]) {
-  return z.object({
-    format: z.enum(REPORT_FORMATS, { message: REQUIRED }),
-    ...Object.fromEntries(fields.map((field) => [field.key, fieldSchema(field)])),
-  });
+  return z
+    .object({
+      format: z.enum(REPORT_FORMATS, { message: REQUIRED }),
+      ...Object.fromEntries(
+        fields.map((field) => [
+          field.key,
+          fieldSchema(
+            excludedReportFields(fields, field.key).length ? { ...field, required: false } : field,
+          ),
+        ]),
+      ),
+    })
+    .superRefine((values, context) => {
+      for (const field of fields)
+        if (
+          field.required &&
+          excludedReportFields(fields, field.key).length &&
+          !reportFieldExcluded(fields, field.key, values) &&
+          !(values as ReportFormValues)[field.key]
+        )
+          context.addIssue({ code: 'custom', path: [field.key], message: REQUIRED });
+    });
 }
 
 /** Exact-case names with set values only; `false` and `0` are values. */

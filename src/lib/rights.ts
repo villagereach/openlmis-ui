@@ -1,4 +1,8 @@
 export const RIGHTS = {
+  manageDhis2: 'MANAGE_DHIS2',
+  manageDhis2Periods: 'MANAGE_DHIS2_PERIODS',
+  manageDhis2SupervisoryNodes: 'MANAGE_DHIS2_SUPERVISORY_NODES',
+  exchangeRateManage: 'EXCHANGE_RATE_MANAGE',
   reportCategoriesManage: 'REPORT_CATEGORIES_MANAGE',
   manageBuq: 'MANAGE_BUQ',
   reportsManage: 'REPORTS_MANAGE',

@@ -9,6 +9,8 @@ import {
 import { formatDateValue } from '@/components/form/date-value';
 import { Badge } from '@/components/ui/badge';
 import { facilityOptions, processingPeriodOptions } from '@/features/reference-data/api/queries';
+import { ColdChainHeader } from '@/features/requisitions/components/cold-chain-header';
+import { useColdChain } from '@/features/requisitions/hooks/use-cold-chain';
 import type { RequisitionRecord } from '@/features/requisitions/lib/types';
 import { orEmpty } from '@/lib/empty-value';
 import { REQUISITION_STATUS } from '@/lib/requisition-status';
@@ -16,6 +18,7 @@ import { TOUR_ANCHORS } from '@/lib/tour-anchors';
 
 export function RequisitionHeader({ record }: { record: RequisitionRecord }) {
   const { t, i18n } = useTranslation();
+  const coldChain = useColdChain(record);
   const [{ data: facility }, { data: period }] = useSuspenseQueries({
     queries: [
       facilityOptions(record.facility.id),
@@ -44,11 +47,8 @@ export function RequisitionHeader({ record }: { record: RequisitionRecord }) {
           <RecordSummaryField label={t('requisitions.requisition.operated-by')}>
             {orEmpty(facility.operator?.name)}
           </RecordSummaryField>
-          <RecordSummaryField label={t('requisitions.requisition.district')}>
-            {orEmpty(zone?.name)}
-          </RecordSummaryField>
           <RecordSummaryField label={t('requisitions.requisition.region')}>
-            {orEmpty(zone?.parent?.name)}
+            {orEmpty(zone?.name)}
           </RecordSummaryField>
           <RecordSummaryField label={t('requisitions.requisition.period')}>
             {t('requisitions.requisition.period-range', {
@@ -67,6 +67,7 @@ export function RequisitionHeader({ record }: { record: RequisitionRecord }) {
               {t(status.labelKey)}
             </Badge>
           </RecordSummaryField>
+          <ColdChainHeader {...coldChain} />
         </RecordSummaryFields>
       </RecordSummary>
     </div>

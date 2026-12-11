@@ -13,6 +13,30 @@ Keep each document focused on its audience:
   code and committed with the PR. Include a team summary, mapped API calls and UI/UX decisions.
   Update the plan in the same PR whenever implementation departs from it.
 
+## SELV Divergences
+
+These fork rules take precedence over the core guidance below. Details are in
+[plans/FM-219.md](plans/FM-219.md).
+
+- Adjustments, Issue and Receive use `FacilityProgramSelector` instead of per-program cards.
+  Supervised pairs post online only; home pairs retain device drafts, downloads and the queue.
+- Configured Issue/Receive reasons lock editable lines while preserving comments. Frozen events
+  stay unchanged; only a not-found reason is omitted; other read failures keep the previous bundle.
+- Unpack and One Network are hidden; retained routes redirect to Home. Notifications offer Email only.
+- Offer en/pt only, defaulting to pt. Keep the other catalogs synced and RTL support intact.
+- Use SELV's five fixed PDF templates and requisition print endpoint.
+- Products carry temperature and volume; single requisitions show cold chain capacity, warn when
+  exceeded and merge capacity/volume into `extraData`. Batch saves remain quantity-only.
+- Batch Approve opens the district summary, then district requisitions and the shared editors.
+  District/all approvals have no confirmation; use the existing partial-result recovery.
+- DHIS2 uses its own server, dataset and element screens, scoped sync and period mapping rights.
+  Never retain passwords in query data; preserve a blank edit password through a fresh save read.
+- Exchange Rate uses SELV's current/history readers and a New Rate dialog.
+- Supply lines support add/edit/delete dialogs; Program stays read-only on Edit.
+- `SelvDeleteDialog` closes on a refused delete and shows the resolved failure in a toast.
+- Physical Inventory uses bulk Deactivate Selected for saved active zero-stock lines. History
+  needs a connection; device drafts remain available offline.
+
 ## Commands
 
 See [README.md](README.md#scripts) for all scripts. Use pnpm only.
@@ -535,8 +559,9 @@ Follow `src/routes/(protected)/_protected.administration.users.tsx` for server-p
   page opens at its first card below the header; filters and past-end clamps never request a
   scroll. Confirm Reversal cards collapse behind `CardToggleBand`, showing the stock change in
   the band; every card starts collapsed and the dialog's cards have no shadow.
-  Stock program pickers for Issue, Receive, Adjustments, Unpack and Physical Inventory use one
-  card per program, with program and action in the band; Physical Inventory adds a Status row.
+  SELV Issue, Receive and Adjustments use `FacilityProgramSelector`; Search opens the selected
+  facility/program editor. This differs from core's per-program cards. Physical Inventory keeps
+  one card per program with program and action in the band and a Status row.
   Issue, Receive, Adjustments and Unpack editors use one card per line, with the product label
   and Remove trash button in the band. `productLabel` from
   `src/features/reference-data/lib/products.ts` formats `name - displayUnit`; bands append `(code)`.
@@ -595,7 +620,9 @@ Follow `src/routes/(protected)/_protected.administration.users.tsx` for server-p
   or a secondary-only menu. Reserve secondary slots so the primary button does not move when
   device data loads. Draft editor line tables whose only action is Remove keep the trash icon.
 - Approved exceptions: stock program picker cards keep their labelled band button on phones, and
-  Physical Inventory saved lines keep the Deactivate icon beside draft lines' trash icon.
+  SELV Physical Inventory uses shared selection checkboxes and bulk Deactivate Selected for saved,
+  active zero-stock lines; added lines keep the trash icon. History is online only; offline drafts
+  remain available on the landing page.
 - Put Create at the toolbar's end, after View.
 
 **Filters and states:**
@@ -873,6 +900,8 @@ home facility, user programs, all facilities and page grants, following legacy:
 - My Facility offers home programs; Supervised offers programs granted away from home,
   then those programs' facilities, home included. Routes pass the required right's grants;
   the picker imports no auth.
+- SELV stock event Search opens a facility/program path. Availability callbacks receive both
+  program and facility so a ready home program never enables its supervised pair offline.
 - Keep edits as a draft until Search writes `mode`, `programId` and `facilityId` to the URL.
   Hide results that no longer match the draft.
 - Refuse linked selections the picker cannot offer (`validSelection`); leave unavailable
@@ -1193,7 +1222,11 @@ Keep business data in Dexie, server cache in Query and app assets in the service
   reconcile through GET before another write; requisition writes have no client timeout.
   Close never discards edits; Update remains explicit and confirmed. Store baseline comment/date
   values for unsynced draft counting; register feature counters through route composition.
-- Enable downloads/drafts through kind policy. Use the shared revisioned draft store and serial
+- SELV supervised stock events are online only: direct POST, no device drafts or bundles.
+  Home pairs require the home facility and a home stock program, independent of picker mode.
+  Configured Issue/Receive reasons lock editable lines and keep comments. Home bundles include
+  those reasons; missing configured reasons make them outdated. Frozen events stay unchanged.
+- Enable downloads/drafts through kind and pair policy. Use the shared revisioned draft store and serial
   writer; inventory supplies revision-aware write/clear callbacks. Stage immediately for leave
   protection; announce a save only after commit. Failed saves remain visible during retries.
 - Enforce one editing draft per kind/facility/program. Compare id/revision on durable transitions;

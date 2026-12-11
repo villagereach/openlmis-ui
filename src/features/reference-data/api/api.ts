@@ -157,6 +157,12 @@ export async function fetchReasons(): Promise<Reason[]> {
   return data;
 }
 
+export async function fetchReason(id: string, config?: AxiosRequestConfig): Promise<Reason> {
+  const { data } = await client.get<Reason>(`/stockCardLineItemReasons/${id}`, config);
+  if (data.id !== id) throw new Error('Configured stock reason not found');
+  return data;
+}
+
 const ORDERABLE_SEARCH_SIZE = 20;
 
 export type OrderableSearch = { name?: string; code?: string; page?: number; size?: number };
@@ -452,6 +458,26 @@ export async function fetchRequisitionGroup(
 ): Promise<RequisitionGroup> {
   const { data } = await client.get<RequisitionGroup>(`/requisitionGroups/${id}`, config);
   return data;
+}
+
+export type ProcessingPeriodsFilter =
+  | { sort: 'startDate,desc'; processingScheduleId?: string; endDate?: never }
+  | { processingScheduleId: string; endDate?: never }
+  | { endDate: string; processingScheduleId?: never };
+
+export async function fetchProcessingPeriods(filter: ProcessingPeriodsFilter) {
+  const scope = getSessionScope();
+  const periods: ProcessingPeriod[] = [];
+  for (let page = 0; ; page += 1) {
+    assertSessionScope(scope);
+    const { data } = await client.get<Page<ProcessingPeriod>>('/processingPeriods', {
+      params: { ...filter, size: 9999, page },
+    });
+    assertSessionScope(scope);
+    periods.push(...data.content);
+    if (page + 1 >= data.totalPages) break;
+  }
+  return periods;
 }
 
 export async function fetchProcessingPeriod(id: string) {

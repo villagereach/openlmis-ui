@@ -28,17 +28,20 @@ describe('fetchStockCardSummaries', () => {
 });
 
 describe('fetchStockOnHandReport', () => {
-  it('reads the report as a file, with the unit and language', async () => {
+  it('reads the template report as a file, with language', async () => {
     const pdf = new Blob(['%PDF'], { type: 'application/pdf' });
     get.mockResolvedValueOnce({ data: pdf });
 
     await expect(
       fetchStockOnHandReport({ programId: 'p1', facilityId: 'f1', showInDoses: false, lang: 'pt' }),
     ).resolves.toBe(pdf);
-    expect(get).toHaveBeenCalledWith('/stockCardSummaries/print', {
-      params: { program: 'p1', facility: 'f1', showInDoses: false, lang: 'pt' },
-      responseType: 'blob',
-    });
+    expect(get).toHaveBeenCalledWith(
+      '/reports/templates/common/7d37ec81-a24d-402c-bd2d-3e37f43d7c2d/pdf?programId=p1&facilityId=f1&lang=pt',
+      {
+        params: undefined,
+        responseType: 'blob',
+      },
+    );
   });
 
   it('reads a refusal sent as a file, so its message can be shown', async () => {

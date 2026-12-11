@@ -33,7 +33,7 @@ export function searchCopies(
   return copies
     .filter(
       (copy) =>
-        copy.summary.facility.id === search.facility &&
+        (!search.facility || copy.summary.facility.id === search.facility) &&
         (!search.program || copy.summary.program.id === search.program) &&
         (!search.requisitionStatus || copy.summary.status === search.requisitionStatus) &&
         (!search.initiatedDateFrom || date(copy) >= search.initiatedDateFrom) &&
@@ -66,6 +66,8 @@ export async function localApprovals(search: ApprovalSearch) {
   const copies = (await readCopies()).filter(
     (copy) =>
       copy.summary.program.id === search.program &&
+      (!search.facility || copy.summary.facility.id === search.facility) &&
+      (!search.processingPeriod || copy.summary.processingPeriod.id === search.processingPeriod) &&
       ['AUTHORIZED', 'IN_APPROVAL'].includes(copy.summary.status) &&
       mayApproveSavedCopy(access, copy),
   );

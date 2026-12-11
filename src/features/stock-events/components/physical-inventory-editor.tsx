@@ -2,6 +2,7 @@ import { useStore } from '@tanstack/react-form';
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ErrorComponentProps } from '@tanstack/react-router';
 import { createColumnHelper, useTable } from '@tanstack/react-table';
+import { isAxiosError } from 'axios';
 import { ClipboardListIcon } from 'lucide-react';
 import {
   type ReactNode,
@@ -30,6 +31,7 @@ import {
   dataTableFeatures,
 } from '@/components/data-table/data-table';
 import { DataTablePagination } from '@/components/data-table/data-table-pagination';
+import { DataTableSelectionBar } from '@/components/data-table/data-table-selection';
 import { DiscardChangesDialog } from '@/components/display/discard-changes-dialog';
 import { DraftStatus } from '@/components/display/draft-status';
 import {
@@ -46,7 +48,7 @@ import { Progress, ProgressLabel, ProgressValue } from '@/components/ui/progress
 import { Skeleton } from '@/components/ui/skeleton';
 import { validReasonsOptions } from '@/features/reference-data/api/queries';
 import { productName } from '@/features/reference-data/lib/product-name';
-import { deactivateInventoryStockCard } from '@/features/stock-events/api/physical-inventory-api';
+import { deactivateInventoryStockCards } from '@/features/stock-events/api/physical-inventory-api';
 import {
   eligibleInventoryProductsOptions,
   inventoryDeviceOptions,
@@ -73,6 +75,7 @@ import {
   type PhysicalInventoryForm,
   usePhysicalInventoryForm,
 } from '@/features/stock-events/hooks/use-physical-inventory-form';
+import { useSelvInventorySelection } from '@/features/stock-events/hooks/use-selv-inventory-selection';
 import { useDeviceSaveFailureAnnouncement } from '@/features/stock-events/lib/device-save-announcement';
 import { inventoryLineError } from '@/features/stock-events/lib/physical-inventory-form';
 import { inventoryFormats } from '@/features/stock-events/lib/physical-inventory-format';
@@ -135,6 +138,7 @@ type Props = {
   username: string;
   onDeleted: () => void | Promise<void>;
   onSubmitted: () => void | Promise<void>;
+  onReloadDraft?: () => void | Promise<void>;
   right: string;
   facilityTypeId: string;
   canManageLots: boolean;
@@ -339,6 +343,7 @@ function InventoryDraftRows({
   username,
   onDeleted,
   onSubmitted,
+  onReloadDraft,
   eligibleUpdatedAfter,
   deviceCopy,
   toolbar,
@@ -541,8 +546,9 @@ function InventoryDraftRows({
       .catch((error) => reportCaughtError(error, {}));
   };
   const allowLeave = useRef(false);
+  const [deactivateOpen, setDeactivateOpen] = useState(false);
   const [dialog, setDialog] = useState<{
-    type: 'reasons' | 'lot' | 'deactivate';
+    type: 'reasons' | 'lot';
     line: InventoryLine;
   }>();
   const {
@@ -556,31 +562,48 @@ function InventoryDraftRows({
   );
   const mutation = useSessionMutation({
     retry: false,
-    mutationFn: (id: string) => {
+    mutationFn: (ids: string[]) => {
       requireOnline();
-      return deactivateInventoryStockCard(id);
+      return deactivateInventoryStockCards(ids);
     },
-    onSuccess: () => {
-      const line = dialogLine && form.state.values.lines[dialogLine.key];
-      if (line) {
-        focusAfterRemoval(line);
+    onSuccess: (_result, ids) => {
+      for (const line of getLines().filter(
+        (line) => line.stockCardId && ids.includes(line.stockCardId),
+      )) {
         displayedKeys.current.delete(line.key);
         patchLine(line.key, { active: false, isAdded: false });
       }
+      selection.clear();
+      setDeactivateOpen(false);
       for (const filter of [
         ...inventoryRefreshFilters(draft),
         { queryKey: queryKeys.stockCardSummaries.all },
         { queryKey: queryKeys.stockCards.all },
       ])
         void queryClient.invalidateQueries(filter);
-      closeDialog();
       toast.success(t('physical-inventory.deactivated-title'), {
         description: t('physical-inventory.deactivated-description'),
       });
     },
-    onError: (error) => {
+    onError: async (error) => {
       if (isSilentApiError(error)) return;
       reportApiError(error);
+      if (isAxiosError(error) && error.response?.status === 404) {
+        selection.clear();
+        setDeactivateOpen(false);
+        await Promise.all(
+          inventoryRefreshFilters(draft).map((filter) =>
+            queryClient.invalidateQueries({ ...filter, refetchType: 'all' }),
+          ),
+        );
+        if (!mutation.isCurrent()) return;
+        await onReloadDraft?.();
+        if (!mutation.isCurrent()) return;
+        toast.error(t('physical-inventory.deactivate-error-title'), {
+          description: t('selv.physical-inventory.deactivate-missing'),
+        });
+        return;
+      }
       const description =
         (modified || dirty) && status === 'failed' && isWriteApiTimeout(error)
           ? t('physical-inventory.action-timeout-keep-open')
@@ -660,7 +683,7 @@ function InventoryDraftRows({
     if (validationAttempted) void form.validate('change');
   }, [validationAttempted, form]);
   useEffect(() => {
-    if (!focusTarget || actionDialog || search !== deferred) return;
+    if (!focusTarget || actionDialog || deactivateOpen || search !== deferred) return;
     if (
       focusTarget.page !== undefined &&
       (search.keyword || (search.page ?? 1) !== focusTarget.page)
@@ -678,7 +701,7 @@ function InventoryDraftRows({
       revealField(target, cards);
       if (document.activeElement === target) setFocusTarget(null);
     }
-  }, [focusTarget, actionDialog, search, deferred, cards]);
+  }, [focusTarget, actionDialog, deactivateOpen, search, deferred, cards]);
   const patchLine = useCallback(
     (key: string, patch: Partial<InventoryLine>) => {
       form.setFieldValue('lines', (current) =>
@@ -696,10 +719,6 @@ function InventoryDraftRows({
   }, []);
   const onReasons = useCallback((line: InventoryLine) => setDialog({ type: 'reasons', line }), []);
   const onEditLot = useCallback((line: InventoryLine) => setDialog({ type: 'lot', line }), []);
-  const onDeactivate = useCallback(
-    (line: InventoryLine) => setDialog({ type: 'deactivate', line }),
-    [],
-  );
   const onRemove = useCallback(
     (line: InventoryLine) => {
       if (!line.justAdded) return;
@@ -714,9 +733,12 @@ function InventoryDraftRows({
   );
   const hasFilters = search.keyword || search.includeInactive;
   const pending = mutation.isPending || busy || submitted || orphaned;
+  const pageLines = useMemo(() => page.groups.flatMap((group) => group.lines), [page.groups]);
+  const selection = useSelvInventorySelection(filtered, pageLines, pending);
   const editor = useMemo(
     () => ({
       form,
+      selection: selection.gridSelection,
       unit: quantityUnit.unit,
       online,
       pending,
@@ -725,11 +747,11 @@ function InventoryDraftRows({
       onCounted,
       onReasons,
       onEditLot,
-      onDeactivate,
       onRemove,
     }),
     [
       form,
+      selection.gridSelection,
       quantityUnit.unit,
       online,
       pending,
@@ -738,7 +760,6 @@ function InventoryDraftRows({
       onCounted,
       onReasons,
       onEditLot,
-      onDeactivate,
       onRemove,
     ],
   );
@@ -785,7 +806,13 @@ function InventoryDraftRows({
               getLines={() => Object.values(form.state.values.lines)}
               canManageLots={canManageLots}
               paused={
-                busy || submitted || mutation.isPending || addOpen || !!shownDialog || actionDialog
+                busy ||
+                submitted ||
+                mutation.isPending ||
+                addOpen ||
+                !!shownDialog ||
+                actionDialog ||
+                deactivateOpen
               }
               onCount={(line) => {
                 onCounted(line.key);
@@ -1053,21 +1080,25 @@ function InventoryDraftRows({
           }}
         />
       )}
-      {shownDialog?.type === 'deactivate' && dialogLine && (
+      <DataTableSelectionBar count={selection.selected.length} onClear={selection.clear}>
+        <Button
+          variant="destructive"
+          disabled={pending || !online}
+          onClick={() => setDeactivateOpen(true)}
+        >
+          {t('selv.physical-inventory.deactivate-selected')}
+        </Button>
+      </DataTableSelectionBar>
+      {deactivateOpen && (
         <InventoryDeactivateDialog
-          open={dialogOpen}
-          onOpenChangeComplete={onOpenChangeComplete}
-          line={dialogLine}
-          online={online}
           pending={mutation.isPending}
-          onClose={closeDialog}
+          online={online}
+          onClose={() => setDeactivateOpen(false)}
           onConfirm={() => {
-            if (
-              dialogOpen &&
-              dialogLine.stockCardId &&
-              canDeactivateInventoryLine(dialogLine, online)
-            )
-              mutation.mutate(dialogLine.stockCardId);
+            const ids = selection.selected
+              .filter((line) => canDeactivateInventoryLine(line, online))
+              .flatMap((line) => (line.stockCardId ? [line.stockCardId] : []));
+            if (ids.length && !pending) mutation.mutate([...new Set(ids)]);
           }}
         />
       )}

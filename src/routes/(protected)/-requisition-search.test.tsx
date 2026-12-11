@@ -117,13 +117,18 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it('does not search until the selected facility is applied', async () => {
-  const { queryClient } = renderRoute('/requisitions/view');
+it('searches without a facility, applies a selected facility and clears it again', async () => {
+  const { router, queryClient } = renderRoute('/requisitions/view');
   await screen.findByRole('button', { name: 'facility-program.search' });
-  expect(screen.queryByRole('button', { name: 'View' })).not.toBeInTheDocument();
-  expect(searchRequisitions).not.toHaveBeenCalled();
-  expect(screen.getByText('requisitions.view.search-pending-title')).toBeInTheDocument();
-  expect(screen.queryByText('requisitions.view.pick-title')).not.toBeInTheDocument();
+  await waitFor(() =>
+    expect(searchRequisitions).toHaveBeenCalledWith(
+      expect.objectContaining({ facility: undefined }),
+    ),
+  );
+  expect(screen.getByRole('button', { name: 'View' })).toBeVisible();
+  await userEvent.click(screen.getByRole('combobox', { name: 'facility-program.facility' }));
+  await userEvent.click(await screen.findByRole('option', { name: /Comfort/ }));
+  expect(screen.getByText('requisitions.view.search-pending-title')).toBeVisible();
   await userEvent.click(screen.getByRole('button', { name: 'facility-program.search' }));
   await waitFor(() =>
     expect(searchRequisitions).toHaveBeenCalledWith(
@@ -135,6 +140,10 @@ it('does not search until the selected facility is applied', async () => {
       }),
     ),
   );
+  await userEvent.click(screen.getByRole('button', { name: 'facility-program.clear-facility' }));
+  await userEvent.click(screen.getByRole('button', { name: 'facility-program.search' }));
+  await waitFor(() => expect(router.state.location.search.facility).toBeUndefined());
+  expect(await screen.findByText('requisitions.view.empty-title')).toBeVisible();
   queryClient.clear();
 });
 
@@ -237,7 +246,7 @@ it.each([1200, 390])('keeps row details and navigation in the %ipx layout', asyn
   queryClient.clear();
 });
 
-it('only warns about missing programs after a facility has been selected', async () => {
+it('warns when no programs are available across facilities or at a selected facility', async () => {
   vi.mocked(fetchPermissionStrings).mockResolvedValue([
     'REQUISITION_VIEW|f|p',
     'REQUISITION_VIEW|other|p',
@@ -252,7 +261,7 @@ it('only warns about missing programs after a facility has been selected', async
   await screen.findByRole('button', { name: 'facility-program.search' });
   await userEvent.click(screen.getByRole('button', { name: /^Filters/ }));
   expect(screen.getByRole('combobox', { name: 'requisitions.filters.program' })).toBeDisabled();
-  expect(screen.queryByText('requisitions.view.no-programs')).not.toBeInTheDocument();
+  expect(screen.getByText('requisitions.view.no-programs')).toBeVisible();
   await userEvent.keyboard('{Escape}');
   await act(() => router.navigate({ search: { facility: 'f' } as never }));
   await screen.findByText('requisitions.view.empty-title');

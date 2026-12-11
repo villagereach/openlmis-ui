@@ -156,7 +156,7 @@ it('uses the fulfillment endpoints and report language', async () => {
   await fetchPickPackList('draft', 'ar');
   expect(client.put).toHaveBeenCalledWith('/shipmentDrafts/draft', body);
   expect(client.delete).toHaveBeenCalledWith('/shipmentDrafts/draft');
-  expect(client.post).toHaveBeenCalledWith('/shipments', confirmation);
+  expect(client.post).toHaveBeenCalledWith('/extension/shipments/withAdditionalInfo', confirmation);
   expect(client.put).toHaveBeenCalledWith('/orders/o/cancel');
   expect(fetchReport).toHaveBeenCalledWith(
     '/reports/templates/common/583ccc35-88b7-48a8-9193-6c4857d3ff60/pdf',

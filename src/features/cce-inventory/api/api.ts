@@ -60,6 +60,10 @@ export async function transferInventoryItem(
   await client.put(`/inventoryItems/${id}/transfer`, { id, ...target });
 }
 
+export async function deleteInventoryItem(id: string) {
+  await client.delete(`/inventoryItems/${id}`);
+}
+
 export async function dismissAlert(alert: InventoryAlert) {
   await client.put('/cceAlerts', { ...alert, dismissed: true });
 }

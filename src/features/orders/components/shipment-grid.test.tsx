@@ -60,7 +60,7 @@ it.each([false, true])(
     render(<Harness />);
     const ids = Array.from(document.querySelectorAll('[id]'), (node) => node.id);
     expect(ids).toHaveLength(new Set(ids).size);
-    const input = screen.getByRole('textbox', { name: 'orders.shipment.fill-label' });
+    const input = screen.getByRole('textbox', { name: 'selv.shipment.fill-label' });
     fireEvent.change(input, { target: { value: '3' } });
     await waitFor(() => expect(screen.getAllByText('3')).toHaveLength(3));
   },

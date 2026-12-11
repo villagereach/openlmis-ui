@@ -95,9 +95,9 @@ export type EventKindConfig = {
     | '/stock-management/receive'
     | '/stock-management/unpack';
   editorRoute:
-    | '/stock-management/adjustments/$programId'
-    | '/stock-management/issue/$programId'
-    | '/stock-management/receive/$programId'
+    | '/stock-management/adjustments/$facilityId/$programId'
+    | '/stock-management/issue/$facilityId/$programId'
+    | '/stock-management/receive/$facilityId/$programId'
     | '/stock-management/unpack/$programId';
   historyType: 'adjustment' | 'issue' | 'receive';
   eventOrigin: NonNullable<StockEvent['eventOrigin']> | null;
@@ -163,7 +163,7 @@ export const EVENT_KINDS = {
   adjustment: {
     right: RIGHTS.stockAdjust,
     listRoute: '/stock-management/adjustments',
-    editorRoute: '/stock-management/adjustments/$programId',
+    editorRoute: '/stock-management/adjustments/$facilityId/$programId',
     historyType: 'adjustment',
     download: [{ dataset: 'home-stock', minimumFormat: 4 }],
     drafts: deviceDrafts,
@@ -193,7 +193,7 @@ export const EVENT_KINDS = {
       noProducts: 'stock-adjustment.no-products',
       clearTitle: 'stock-events.clear-title',
       clearDescription: 'stock-events.clear-description',
-      editorTitle: 'stock-adjustment.editor-title',
+      editorTitle: 'selv.stock-events.editor-title',
       editorDescription: 'stock-adjustment.editor-description',
       emptyTitle: 'stock-adjustment.empty-title',
       emptyDescription: 'stock-adjustment.empty-description',
@@ -209,7 +209,7 @@ export const EVENT_KINDS = {
   issue: {
     right: RIGHTS.stockAdjust,
     listRoute: '/stock-management/issue',
-    editorRoute: '/stock-management/issue/$programId',
+    editorRoute: '/stock-management/issue/$facilityId/$programId',
     historyType: 'issue',
     download: [{ dataset: 'home-stock', minimumFormat: 6 }],
     drafts: deviceDrafts,
@@ -248,7 +248,7 @@ export const EVENT_KINDS = {
       noProducts: 'stock-issue.no-products',
       clearTitle: 'stock-events.clear-title',
       clearDescription: 'stock-events.clear-description',
-      editorTitle: 'stock-issue.editor-title',
+      editorTitle: 'selv.stock-events.editor-title',
       editorDescription: 'stock-issue.editor-description',
       emptyTitle: 'stock-issue.empty-title',
       emptyDescription: 'stock-issue.empty-description',
@@ -264,7 +264,7 @@ export const EVENT_KINDS = {
   receive: {
     right: RIGHTS.stockAdjust,
     listRoute: '/stock-management/receive',
-    editorRoute: '/stock-management/receive/$programId',
+    editorRoute: '/stock-management/receive/$facilityId/$programId',
     historyType: 'receive',
     download: [{ dataset: 'home-stock', minimumFormat: 6 }, { dataset: 'receive-catalog' }],
     drafts: deviceDrafts,
@@ -303,7 +303,7 @@ export const EVENT_KINDS = {
       productPlaceholder: 'stock-events.select-product',
       clearTitle: 'stock-events.clear-title',
       clearDescription: 'stock-events.clear-description',
-      editorTitle: 'stock-receive.editor-title',
+      editorTitle: 'selv.stock-events.editor-title',
       editorDescription: 'stock-receive.editor-description',
       emptyTitle: 'stock-receive.empty-title',
       emptyDescription: 'stock-receive.empty-description',

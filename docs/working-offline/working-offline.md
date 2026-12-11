@@ -1,9 +1,11 @@
 # Working Offline
 
-Adjustments, Issue and Receive can use downloaded data, save drafts and submit events without a
-connection. Home, Offline Events, downloaded home-facility Stock On Hand, saved Stock Cards and
-Physical Inventory drafts opened online on this device also open offline. Unpack needs a
-connection. The old UI cannot open Unpack offline, though an already-open editor can queue.
+Adjustments, Issue and Receive at your home facility can use downloaded data, save drafts and
+submit events without a connection. Home, Offline Events, downloaded home-facility Stock On Hand,
+saved Stock Cards and Physical Inventory drafts opened online on this device also open offline.
+Stock events for supervised facility and program pairs need a connection and are sent directly
+to the server. They do not save drafts on this device or join its upload queue. Unpack is not
+available in SELV.
 Saved requisitions and saved approval batches also reopen offline. Transaction History, other
 stock pages, administration, printing and PDF downloads need a connection.
 
@@ -31,8 +33,8 @@ facilities are not downloaded. A downloaded program is a snapshot of stock at do
 app cannot download new data while disconnected. Wait for downloads to finish and check the
 sidebar for failures before leaving.
 
-Offline, the Adjustments, Issue and Receive program lists mark programs you cannot use as Not
-Downloaded and explain why: you lack permission to view Stock Cards, the device holds an older
+Offline, the Adjustments, Issue and Receive pickers disable supervised pairs. For home pairs,
+they explain unavailable downloads: you lack permission to view Stock Cards, the device holds an older
 download, or the program has not been downloaded yet. Reconnect to download it.
 
 A disconnected icon marks pages that need a connection. Selecting one while offline opens
@@ -87,7 +89,8 @@ plain HTTP keeps the existing online-only policy.
 
 ## Drafts And Submit Offline
 
-Open Adjustments, Issue or Receive and choose a program. Edits save automatically. Wait for
+Open Adjustments, Issue or Receive, choose your home facility and program, then select Search.
+Edits save automatically. Wait for
 Saved On This Device before closing the browser. When the editor's stock comes from the device,
 a notice shows when it was downloaded. It starts with You're offline, or with Can't reach the
 server when you are connected but the server does not answer. If saving fails, keep the page
@@ -143,9 +146,9 @@ Saved On This Device before closing the browser. Counts remain on the device aft
 and are available when the same user signs in again. If the draft changes in another tab,
 choose Load Saved Draft to use that tab's counts, or Keep My Counts to replace them with yours.
 
-Save and Delete need a connection. Submit checks the counts first, then asks you to connect
-before submitting. Nothing is sent automatically when the connection returns. The page keeps
-your counts; reopening the draft online refreshes its stock balances.
+History, Save and Delete Draft need a connection. Submit checks the counts first, then asks you
+to connect before submitting. Nothing is sent automatically when the connection returns. The page
+keeps your counts; reopening the draft online refreshes its stock balances.
 
 Earlier Counts On This Device means this device has edited counts for a draft that is no longer the
 current server draft. Those counts are kept separately and are not sent to the server or offered
@@ -176,7 +179,7 @@ keeps your downloaded data, drafts and events available for local work.
 
 Open Offline Events directly below Home in the sidebar. Its badge counts queued events, uploads
 in progress, unknown results and unresolved refusals, including held work. The Adjustments,
-Issue and Receive program lists also link there when events are waiting or need review.
+Issue and Receive pickers also link there when events are waiting or need review.
 
 The page has three tabs:
 

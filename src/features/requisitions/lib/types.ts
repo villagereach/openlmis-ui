@@ -18,7 +18,7 @@ export type RequisitionSearchResult = {
 };
 
 export type RequisitionsQuery = {
-  facility: string;
+  facility?: string;
   program?: string;
   requisitionStatus?: RequisitionStatus;
   initiatedDateFrom?: string;
@@ -44,7 +44,12 @@ export type RequisitionRecord = Omit<Requisition, 'requisitionLineItems'> & {
   supervisoryNode?: string | null;
   reportOnly?: boolean;
   datePhysicalStockCountCompleted?: string | null;
-  extraData?: { originalRequisition?: string } | null;
+  extraData?: {
+    originalRequisition?: string;
+    availableCceCapacity?: number;
+    orderVolume?: number;
+    [key: string]: unknown;
+  } | null;
   supplyingFacilities?: { id: string; name?: string }[];
   supplyingFacilityAccessDenied?: boolean;
   statusChanges?: Partial<Record<RequisitionStatus, { changeDate?: string }>>;
@@ -86,7 +91,12 @@ export type InitiateQuery = {
 export type ApprovalListRow = Omit<RequisitionSearchResult, 'program'> & {
   program: { id: string; name?: string | null };
   statusChanges?: Partial<Record<RequisitionStatus, { changeDate?: string }>>;
-  extraData?: { originalRequisition?: string } | null;
+  extraData?: {
+    originalRequisition?: string;
+    availableCceCapacity?: number;
+    orderVolume?: number;
+    [key: string]: unknown;
+  } | null;
 };
 
 export type ConvertListRow = {

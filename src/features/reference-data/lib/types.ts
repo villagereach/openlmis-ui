@@ -148,6 +148,9 @@ export type Orderable = {
   description: string | null;
   dispensable?: { displayUnit?: string | null; [key: string]: unknown };
   /** How many dispensing units make a pack. */
+  minimumTemperature?: { value: number; temperatureMeasurementUnitCode?: string } | null;
+  maximumTemperature?: { value: number; temperatureMeasurementUnitCode?: string } | null;
+  inBoxCubeDimension?: { value: number; measurementUnitCode?: string } | null;
   netContent?: number | null;
   packRoundingThreshold?: number | null;
   roundToZero?: boolean;
@@ -254,6 +257,7 @@ export type MemberFacility = {
 };
 
 export type ProcessingPeriod = {
+  processingSchedule?: { id: string };
   id: string;
   name: string;
   startDate: string;

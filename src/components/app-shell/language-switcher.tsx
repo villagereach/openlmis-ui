@@ -9,7 +9,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { SUPPORTED_LANGUAGES } from '@/lib/config';
+import { OFFERED_LANGUAGES } from '@/lib/config';
 
 type LanguageSwitcherProps = {
   tone?: 'default' | 'sidebar';
@@ -39,7 +39,7 @@ export function LanguageSwitcher({ tone = 'default', tooltipSide = 'top' }: Lang
           value={i18n.resolvedLanguage}
           onValueChange={(value) => i18n.changeLanguage(value)}
         >
-          {SUPPORTED_LANGUAGES.map((lang) => (
+          {OFFERED_LANGUAGES.map((lang) => (
             <DropdownMenuRadioItem key={lang.code} value={lang.code}>
               {lang.name}
             </DropdownMenuRadioItem>

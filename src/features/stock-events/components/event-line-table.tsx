@@ -236,6 +236,7 @@ function DateSizer() {
 type CellProps = {
   kind: ConfiguredEventKind;
   reasonRequired: boolean;
+  reasonLocked?: boolean;
   compactSelects: boolean;
   cards?: boolean;
   id: CellId;
@@ -263,6 +264,7 @@ function revalidateMountedFields(form: EventForm) {
 const LineCell = memo(function LineCell({
   kind,
   reasonRequired,
+  reasonLocked = false,
   compactSelects,
   cards = false,
   id,
@@ -427,7 +429,7 @@ const LineCell = memo(function LineCell({
             >
               {(field) => (
                 <field.SelectField
-                  disabled={disabled}
+                  disabled={disabled || reasonLocked}
                   items={[
                     ...(!reasonRequired
                       ? [{ value: '', label: t('stock-events.select-option') }]
@@ -447,7 +449,7 @@ const LineCell = memo(function LineCell({
         </div>
       );
     case 'comments':
-      return reason?.isFreeTextAllowed ? (
+      return reasonLocked || reason?.isFreeTextAllowed ? (
         <div
           className={cn(
             'w-full contain-inline-size whitespace-normal break-words',
@@ -623,6 +625,7 @@ type Props = Omit<CellProps, 'id' | 'line' | 'index' | 'compactSelects'> & {
 export function EventLineTable({
   kind,
   reasonRequired,
+  reasonLocked = false,
   form,
   lines,
   reasons,
@@ -728,6 +731,7 @@ export function EventLineTable({
                 kind={kind}
                 compactSelects={compactSelects}
                 reasonRequired={reasonRequired}
+                reasonLocked={reasonLocked}
                 id={id}
                 index={lineIndex.current.get(row.original.key) ?? -1}
                 line={row.original}
@@ -750,6 +754,7 @@ export function EventLineTable({
       measured,
       compactSelects,
       reasonRequired,
+      reasonLocked,
       form,
       reasons,
       assignments,
@@ -861,6 +866,7 @@ export function EventLineTable({
               key={line.key}
               kind={kind}
               reasonRequired={reasonRequired}
+              reasonLocked={reasonLocked}
               compactSelects={false}
               cards
               index={lineIndex.current.get(line.key) ?? -1}

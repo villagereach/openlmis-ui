@@ -37,7 +37,10 @@ export type ProductsQuery = {
   program?: string | undefined;
 };
 
-export type CreateProductBody = {
+export type CreateProductBody = Pick<
+  Product,
+  'minimumTemperature' | 'maximumTemperature' | 'inBoxCubeDimension'
+> & {
   productCode: string;
   fullProductName?: string | undefined;
   description?: string | undefined;

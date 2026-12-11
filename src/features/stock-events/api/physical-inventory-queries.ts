@@ -5,6 +5,7 @@ import {
   fetchInventoryStockLines,
   fetchInventorySummaries,
   fetchPhysicalInventoryDraft,
+  fetchPhysicalInventoryHistory,
 } from '@/features/stock-events/api/physical-inventory-api';
 import {
   type InventoryLocalCopy,
@@ -132,6 +133,7 @@ export const inventoryRefreshFilters = (
         },
       ]
     : []),
+  { queryKey: physicalInventoryHistoryOptions(draft).queryKey, exact: true },
   { queryKey: inventorySummariesOptions(draft).queryKey, exact: true },
   { queryKey: [...queryKeys.physicalInventories.detail(draft.id), 'stock-lines'] },
 ];
@@ -173,4 +175,11 @@ export const inventoryOrphansOptions = (scope: InventoryScope) =>
   queryOptions({
     queryKey: queryKeys.physicalInventories.list({ ...scope, orphaned: true }),
     queryFn: async () => (await readInventoryScope(scope)).filter((copy) => copy.orphaned),
+  });
+
+export const physicalInventoryHistoryOptions = (scope: InventoryScope) =>
+  queryOptions({
+    queryKey: queryKeys.physicalInventories.list({ ...scope, history: true }),
+    queryFn: () => fetchPhysicalInventoryHistory(scope),
+    staleTime: 30_000,
   });

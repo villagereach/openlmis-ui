@@ -1,26 +1,7 @@
-import { createFileRoute, Link } from '@tanstack/react-router';
-import { EVENT_KINDS } from '@/features/stock-events/lib/event-kinds';
-import {
-  loadStockEventPrograms,
-  StockEventProgramPicker,
-  StockEventProgramsPending,
-} from '@/routes/(protected)/-stock-event-program-picker';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 
 export const Route = createFileRoute('/(protected)/_protected/stock-management/unpack')({
-  staticData: { rights: [EVENT_KINDS.unpack.right] },
-  loader: ({ route, context: { queryClient } }) => loadStockEventPrograms(queryClient, route),
-  pendingComponent: () => <StockEventProgramsPending kind="unpack" />,
-  component: ProgramsPage,
+  beforeLoad: () => {
+    throw redirect({ to: '/home' });
+  },
 });
-
-function ProgramsPage() {
-  return (
-    <StockEventProgramPicker
-      {...Route.useLoaderData()}
-      kind="unpack"
-      editorLink={(programId) => (
-        <Link params={{ programId }} to="/stock-management/unpack/$programId" />
-      )}
-    />
-  );
-}

@@ -17,6 +17,10 @@ import type {
   ReportField,
   ReportFormValues,
 } from '@/features/reports/lib/report-parameters';
+import {
+  excludedReportFields,
+  reportFieldExcluded,
+} from '@/features/reports/lib/selv-report-exclusion';
 import { isRefused } from '@/lib/http';
 import { reportCaughtError } from '@/lib/report-error';
 
@@ -51,14 +55,23 @@ export const ReportParameterField = withForm({
         other.source.type === 'lookup' &&
         other.source.dependencies.some(({ parentKey }) => parentKey === parameter.key),
     );
-    const listeners = children.length
-      ? {
-          onChange: () => {
-            for (const child of children) form.setFieldValue(child.key, null);
-          },
-        }
-      : undefined;
-    const common = { label: parameter.label, required: parameter.required, description };
+    const excluded = useStore(form.store, (state) =>
+      reportFieldExcluded(fields, parameter.key, state.values),
+    );
+    const listeners = {
+      onChange: () => {
+        for (const child of children) form.setFieldValue(child.key, null);
+        if (form.getFieldValue(parameter.key))
+          for (const key of excludedReportFields(fields, parameter.key))
+            form.setFieldValue(key, null);
+      },
+    };
+    const common = {
+      label: parameter.label,
+      required: parameter.required && !excluded,
+      description,
+      disabled: excluded,
+    };
 
     if (parameter.kind === 'choice')
       return (
@@ -66,6 +79,7 @@ export const ReportParameterField = withForm({
           form={form}
           field={parameter}
           source={parameter.source}
+          excluded={excluded}
           fields={fields}
           userId={userId}
           description={description}
@@ -113,6 +127,7 @@ export const ReportParameterField = withForm({
 
 type ChoiceProps = FieldProps & {
   source: ReportChoiceSource;
+  excluded: boolean;
   description?: string;
   listeners?: { onChange: () => void };
 };
@@ -120,7 +135,16 @@ type ChoiceProps = FieldProps & {
 const ReportChoiceField = withForm({
   defaultValues: EMPTY,
   props: {} as ChoiceProps,
-  render: function Render({ form, field, source, fields, userId, description, listeners }) {
+  render: function Render({
+    form,
+    field,
+    source,
+    fields,
+    userId,
+    description,
+    listeners,
+    excluded,
+  }) {
     const { t } = useTranslation();
     const dependencies = source.type === 'lookup' ? source.dependencies : [];
     const parentValues = useStore(form.store, (state) =>
@@ -144,7 +168,7 @@ const ReportChoiceField = withForm({
     );
     const query = useQuery({
       ...reportParameterOptionsOptions(userId, lookup ?? { method: 'GET', path: '' }, params ?? {}),
-      enabled: Boolean(lookup && params),
+      enabled: Boolean(lookup && params && !excluded),
       select,
     });
     const items: readonly ComboboxFieldItem[] =
@@ -152,14 +176,15 @@ const ReportChoiceField = withForm({
     const waitingFor = dependencies
       .filter((_, index) => !parents[index])
       .map(({ parentKey }) => fields.find((other) => other.key === parentKey)?.label ?? '');
-    const loading = source.type === 'lookup' && Boolean(params) && query.isPending;
+    const loading = !excluded && source.type === 'lookup' && Boolean(params) && query.isPending;
     const loadingKey =
       field.name === 'district'
         ? 'reports.generate.loading-districts'
         : LOOKUP_LOADING_KEYS[lookup?.path ?? ''];
-    const failed = source.type === 'lookup' && query.isError;
+    const failed = !excluded && source.type === 'lookup' && query.isError;
     const unsupported = source.type === 'unsupported';
-    const blocked = unsupported || waitingFor.length > 0 || loading || (failed && !query.data);
+    const blocked =
+      excluded || unsupported || waitingFor.length > 0 || loading || (failed && !query.data);
 
     return (
       <div className="flex flex-col gap-2" data-report-field={field.key}>
@@ -167,7 +192,7 @@ const ReportChoiceField = withForm({
           {(control) => (
             <control.ComboboxField
               label={field.label}
-              required={field.required}
+              required={field.required && !excluded}
               description={
                 waitingFor.length > 0
                   ? t('reports.generate.choose-parent-first', { name: waitingFor.join(', ') })

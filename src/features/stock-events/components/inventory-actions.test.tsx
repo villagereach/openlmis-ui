@@ -47,6 +47,7 @@ vi.mock('@/features/stock-events/api/physical-inventory-api', () => ({
   deletePhysicalInventory: vi.fn(),
   fetchPhysicalInventoryReport: vi.fn(),
   createPhysicalInventoryLot: vi.fn(),
+  fetchExistingInventoryLotCodes: vi.fn().mockResolvedValue([]),
   fetchPhysicalInventoryDraft: vi.fn().mockResolvedValue(null),
   fetchEligibleInventoryProducts: vi.fn().mockResolvedValue([]),
   fetchInventorySummaries: vi.fn().mockResolvedValue([]),
@@ -153,9 +154,12 @@ function confirmationDialog(action: 'save' | 'delete' | 'submit') {
   return screen.getByRole('dialog', { name });
 }
 
+const actionKey = (action: 'save' | 'delete' | 'submit') =>
+  action === 'delete' ? 'selv.physical-inventory.delete-draft' : `physical-inventory.${action}`;
+
 async function confirmAction(
   action: 'save' | 'delete' | 'submit',
-  actionLabel = `physical-inventory.${action}`,
+  actionLabel = actionKey(action),
 ) {
   const user = userEvent.setup();
   await user.click(
@@ -248,9 +252,11 @@ it.each(['save', 'submit'] as const)(
 it('navigates after Delete without resetting the draft to empty lines', async () => {
   const user = userEvent.setup();
   const { onSaved, onDeleted } = setup();
-  await user.click(screen.getByRole('button', { name: 'physical-inventory.delete' }));
+  await user.click(screen.getByRole('button', { name: 'selv.physical-inventory.delete-draft' }));
   await user.click(
-    within(screen.getByRole('dialog')).getByRole('button', { name: 'physical-inventory.delete' }),
+    within(screen.getByRole('dialog')).getByRole('button', {
+      name: 'selv.physical-inventory.delete-draft',
+    }),
   );
   await waitFor(() => expect(onDeleted).toHaveBeenCalled());
   expect(onSaved).not.toHaveBeenCalled();
@@ -268,7 +274,9 @@ it('disables Save and Submit throughout an eligibility refresh without disabling
     expect(screen.getByRole('button', { name: 'physical-inventory.save' })).toBeDisabled(),
   );
   expect(screen.getByRole('button', { name: 'stock-events.submit' })).toBeDisabled();
-  expect(screen.getByRole('button', { name: 'physical-inventory.delete' })).toBeEnabled();
+  expect(
+    screen.getByRole('button', { name: 'selv.physical-inventory.delete-draft' }),
+  ).toBeEnabled();
   await act(async () => {
     fresh.resolve([stock]);
     await refresh;
@@ -330,12 +338,12 @@ it.each([
   );
   await user.click(
     screen.getByRole('button', {
-      name: type === 'submit' ? 'stock-events.submit' : `physical-inventory.${type}`,
+      name: type === 'submit' ? 'stock-events.submit' : actionKey(type),
     }),
   );
   await user.click(
     within(confirmationDialog(type)).getByRole('button', {
-      name: type === 'submit' ? 'stock-events.confirm' : `physical-inventory.${type}`,
+      name: type === 'submit' ? 'stock-events.confirm' : actionKey(type),
     }),
   );
   const alert = await screen.findByRole('alertdialog');
@@ -683,12 +691,12 @@ it.each([
   const { onDeleted } = setup({ flush });
   await user.click(
     screen.getByRole('button', {
-      name: `physical-inventory.${action}`,
+      name: actionKey(action),
     }),
   );
   await user.click(
     within(screen.getByRole('dialog')).getByRole('button', {
-      name: `physical-inventory.${action}`,
+      name: actionKey(action),
     }),
   );
   await screen.findByRole('alertdialog');
@@ -709,12 +717,12 @@ it.each(['save', 'delete', 'submit'] as const)(
     const { onSaved, onDeleted } = setup({ flush: vi.fn().mockRejectedValue(new Error('Quota')) });
     await user.click(
       screen.getByRole('button', {
-        name: action === 'submit' ? 'stock-events.submit' : `physical-inventory.${action}`,
+        name: action === 'submit' ? 'stock-events.submit' : actionKey(action),
       }),
     );
     await user.click(
       within(confirmationDialog(action)).getByRole('button', {
-        name: action === 'submit' ? 'stock-events.confirm' : `physical-inventory.${action}`,
+        name: action === 'submit' ? 'stock-events.confirm' : actionKey(action),
       }),
     );
     await waitFor(() => expect(action === 'delete' ? onDeleted : onSaved).toHaveBeenCalled());
@@ -735,10 +743,9 @@ it.each([false, true])(
       'aria-disabled',
       'true',
     );
-    expect(screen.getByRole('button', { name: 'physical-inventory.delete' })).toHaveAttribute(
-      'aria-disabled',
-      'true',
-    );
+    expect(
+      screen.getByRole('button', { name: 'selv.physical-inventory.delete-draft' }),
+    ).toHaveAttribute('aria-disabled', 'true');
     await user.click(screen.getByRole('button', { name: 'stock-events.submit' }));
     const dialog = screen.getByRole('alertdialog');
     expect(
@@ -785,13 +792,13 @@ it.each(['save', 'delete', 'submit'] as const)(
     const user = userEvent.setup();
     await user.click(
       screen.getByRole('button', {
-        name: action === 'submit' ? 'stock-events.submit' : `physical-inventory.${action}`,
+        name: action === 'submit' ? 'stock-events.submit' : actionKey(action),
       }),
     );
     act(() => onlineManager.setOnline(false));
     await user.click(
       within(confirmationDialog(action)).getByRole('button', {
-        name: action === 'submit' ? 'stock-events.confirm' : `physical-inventory.${action}`,
+        name: action === 'submit' ? 'stock-events.confirm' : actionKey(action),
       }),
     );
     if (action === 'submit') {

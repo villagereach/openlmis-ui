@@ -17,7 +17,12 @@ import {
   type AssignmentsSearch,
 } from '@/components/valid-assignments/search';
 import type { AssignmentKind } from '@/components/valid-assignments/types';
-import { minimalFacilitiesOptions, programsOptions } from '@/features/reference-data/api/queries';
+import {
+  geographicZonesOptions,
+  minimalFacilitiesOptions,
+  programsOptions,
+} from '@/features/reference-data/api/queries';
+import { toZoneOption } from '@/features/reference-data/lib/zone-filter';
 import { withPicked } from '@/lib/filter-options';
 import { TOUR_ANCHORS } from '@/lib/tour-anchors';
 
@@ -41,6 +46,7 @@ export function AssignmentsToolbar({
   const { t } = useTranslation();
   const { data: facilities } = useQuery(minimalFacilitiesOptions());
   const { data: programs } = useQuery(programsOptions());
+  const { data: zones } = useQuery(geographicZonesOptions());
   const unknown = t('valid-assignments.unknown');
   const facilityFilter = useMemo(
     () => withPicked(facilities?.map(toFacilityOption), search.facilityId, unknown),
@@ -56,9 +62,16 @@ export function AssignmentsToolbar({
       <div className="flex-1 @2xl/main:flex-none">
         <DataTableFilters
           size="lg"
-          activeCount={[search.facilityId, search.programId].filter(Boolean).length}
+          activeCount={
+            [search.facilityId, search.programId, search.geographicZoneId].filter(Boolean).length
+          }
           onClear={() =>
-            onFilterChange({ facilityId: undefined, programId: undefined, page: undefined })
+            onFilterChange({
+              facilityId: undefined,
+              programId: undefined,
+              geographicZoneId: undefined,
+              page: undefined,
+            })
           }
         >
           <DataTableComboboxFilter
@@ -76,6 +89,14 @@ export function AssignmentsToolbar({
             }
             options={programFilter.options}
             value={programFilter.value}
+          />
+          <DataTableComboboxFilter
+            label={t('valid-assignments.geo-zone')}
+            options={withPicked(zones?.map(toZoneOption), search.geographicZoneId, unknown).options}
+            value={search.geographicZoneId ?? ''}
+            onValueChange={(value) =>
+              onFilterChange({ geographicZoneId: value || undefined, page: undefined })
+            }
           />
         </DataTableFilters>
       </div>

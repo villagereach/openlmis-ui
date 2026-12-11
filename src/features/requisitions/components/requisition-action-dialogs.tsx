@@ -29,6 +29,7 @@ type ConfirmAction =
   | 'update';
 type RequisitionActionDialogProps = {
   action: ConfirmAction;
+  excess?: number;
   pending?: boolean;
   onConfirm: () => void;
   onClose: () => void;
@@ -36,10 +37,11 @@ type RequisitionActionDialogProps = {
 export function RequisitionActionDialog({
   action,
   pending = false,
+  excess = 0,
   onConfirm,
   onClose,
 }: RequisitionActionDialogProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const title = t(
     `requisitions.edit.actions.${action === 'submitAndAuthorize' ? 'submit-and-authorize' : action}`,
   );
@@ -59,9 +61,15 @@ export function RequisitionActionDialog({
           )}
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>
-            {t(
-              `requisitions.edit.actions.${action === 'submitAndAuthorize' ? 'submit' : action}-confirm`,
-            )}
+            {excess > 0 && ['submit', 'submitAndAuthorize', 'authorize', 'approve'].includes(action)
+              ? t('requisitions.cold-chain.confirm', {
+                  excess: new Intl.NumberFormat(i18n.language, {
+                    maximumFractionDigits: 20,
+                  }).format(excess),
+                })
+              : t(
+                  `requisitions.edit.actions.${action === 'submitAndAuthorize' ? 'submit' : action}-confirm`,
+                )}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
