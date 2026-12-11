@@ -21,7 +21,7 @@ These fork rules take precedence over the core guidance below. Details are in
 - Adjustments, Issue and Receive use `FacilityProgramSelector` instead of per-program cards.
   Supervised pairs post online only; home pairs retain device drafts, downloads and the queue.
 - Configured Issue/Receive reasons lock editable lines while preserving comments. Frozen events
-  stay unchanged; an unreadable reason does not stop unrelated home downloads.
+  stay unchanged; only a not-found reason is omitted; other read failures keep the previous bundle.
 - Unpack and One Network are hidden; retained routes redirect to Home. Notifications offer Email only.
 - Offer en/pt only, defaulting to pt. Keep the other catalogs synced and RTL support intact.
 - Use SELV's five fixed PDF templates and requisition print endpoint.

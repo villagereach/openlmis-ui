@@ -102,8 +102,8 @@ function BatchApprovalPage() {
                 errorComponent={SummaryError}
                 resetKey={JSON.stringify(search)}
                 pendingFallback={
-                  <div className="h-40">
-                    <Skeleton />
+                  <div aria-busy className="h-40">
+                    <Skeleton fill />
                   </div>
                 }
               >

@@ -1,9 +1,14 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
+import {
+  createFileRoute,
+  type ErrorComponentProps,
+  Link,
+  useNavigate,
+} from '@tanstack/react-router';
 import { ClipboardCheckIcon } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ErrorFallback } from '@/components/app-shell/error-fallback';
+import { ListError } from '@/components/app-shell/list-error';
 import { QueryBoundary } from '@/components/app-shell/query-boundary';
 import {
   DataTableSelectionBar,
@@ -115,7 +120,7 @@ function DistrictPage() {
           />
           <QueryBoundary
             resetKey={JSON.stringify([search.program, search.processingPeriod, search.district])}
-            errorComponent={ErrorFallback}
+            errorComponent={DistrictError}
             pendingFallback={
               <ApprovalTableSkeleton
                 cards={view.cards}
@@ -213,5 +218,17 @@ function DistrictResults({
         </Button>
       </DataTableSelectionBar>
     </>
+  );
+}
+
+function DistrictError({ error, reset }: ErrorComponentProps) {
+  const { t } = useTranslation();
+  return (
+    <ListError
+      error={error}
+      reset={reset}
+      title={t('requisitions.view.error-title')}
+      description={t('requisitions.view.error-description')}
+    />
   );
 }
