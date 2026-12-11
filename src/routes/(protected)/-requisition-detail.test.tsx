@@ -127,6 +127,7 @@ vi.mock('@/features/reference-data/api/api', () => ({
 }));
 vi.mock('@/features/requisitions/api/api', async (original) => ({
   ...(await original<typeof import('@/features/requisitions/api/api')>()),
+  fetchAvailableCceCapacity: vi.fn(async () => 100),
   fetchRequisition: vi.fn(),
   fetchStatusMessages: vi.fn(async () => []),
   fetchUnskipSetting: vi.fn(async () => ({ unskipRequisition: false })),

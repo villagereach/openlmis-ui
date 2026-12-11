@@ -30,6 +30,15 @@ export async function searchRequisitions(params: RequisitionsQuery) {
   return data;
 }
 
+export async function fetchAvailableCceCapacity(facilityId: string) {
+  const { data } = await client.get<{ availableVolume: number }>(
+    '/stockCardSummaries/cce/capacity',
+    { params: { facilityId } },
+  );
+  if (!Number.isFinite(data.availableVolume)) throw new Error('Invalid CCE capacity');
+  return data.availableVolume;
+}
+
 export async function fetchRequisition(id: string): Promise<RequisitionRecord> {
   const { data, headers } = await client.get<RequisitionRecord>(`/v2/requisitions/${id}`);
   return { ...data, eTag: headers.etag as string | undefined };

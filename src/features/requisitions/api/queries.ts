@@ -6,6 +6,7 @@ import {
 } from '@/features/reference-data/api/queries';
 import {
   fetchApprovalList,
+  fetchAvailableCceCapacity,
   fetchBatchRequisitions,
   fetchConvertList,
   fetchPeriodsForInitiate,
@@ -33,6 +34,14 @@ import { queryKeys } from '@/lib/key-factory';
 import { LocalDataUnavailableError, onlineOrDevice } from '@/lib/local-data';
 import { isDeviceAccess } from '@/lib/offline-access';
 import { isOnline } from '@/lib/online';
+
+export const availableCceCapacityOptions = (facilityId: string) =>
+  queryOptions({
+    queryKey: [...queryKeys.requisitions.all, 'cceCapacity', facilityId],
+    queryFn: () => fetchAvailableCceCapacity(facilityId),
+    staleTime: 30_000,
+    retry: false,
+  });
 
 export const requisitionSearchOptions = (
   params: RequisitionsQuery,
