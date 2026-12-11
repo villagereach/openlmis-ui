@@ -18,7 +18,7 @@ export type RequisitionSearchResult = {
 };
 
 export type RequisitionsQuery = {
-  facility: string;
+  facility?: string;
   program?: string;
   requisitionStatus?: RequisitionStatus;
   initiatedDateFrom?: string;

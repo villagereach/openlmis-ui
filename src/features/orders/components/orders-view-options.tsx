@@ -31,12 +31,16 @@ export function OrdersViewOptions<T extends ViewOrdersSearch>({
         .filter(({ id }) => id !== 'orderCode')
         .map(({ id, labelKey }) => ({ id, label: t(labelKey) }))}
       {...columnView.columnView}
-      sort={{
-        ...searchSort(search, ORDER_DEFAULT_SORT, onSearchChange),
-        columns: columns
-          .filter(({ id }) => isOrderSortField(id))
-          .map(({ id, labelKey }) => ({ id, label: t(labelKey) })),
-      }}
+      sort={
+        kind === 'pod'
+          ? undefined
+          : {
+              ...searchSort(search, ORDER_DEFAULT_SORT, onSearchChange),
+              columns: columns
+                .filter(({ id }) => isOrderSortField(id) && id !== 'status')
+                .map(({ id, labelKey }) => ({ id, label: t(labelKey) })),
+            }
+      }
     />
   );
 }

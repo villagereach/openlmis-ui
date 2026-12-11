@@ -6,6 +6,9 @@ export const APPROVAL_SORT = { id: 'authorizedDate', desc: true };
 export const approvalSearchSchema = tableSearchSchema(['authorizedDate']).extend({
   offline: z.boolean().optional().catch(undefined),
   program: z.uuid().optional().catch(undefined),
+  facility: z.uuid().optional().catch(undefined),
+  processingScheduleId: z.uuid().optional().catch(undefined),
+  processingPeriod: z.uuid().optional().catch(undefined),
 });
 export type ApprovalSearch = z.infer<typeof approvalSearchSchema>;
 export function toApprovalQuery(search: ApprovalSearch) {
@@ -15,6 +18,8 @@ export function toApprovalQuery(search: ApprovalSearch) {
     size: pageSize,
     sort: ['emergency,desc', toSortParam(search, APPROVAL_SORT)],
     ...(search.program && { program: search.program }),
+    ...(search.facility && { facility: search.facility }),
+    ...(search.processingPeriod && { processingPeriod: search.processingPeriod }),
   };
 }
 export type ApprovalSelection = ReadonlyMap<
@@ -24,7 +29,15 @@ export type ApprovalSelection = ReadonlyMap<
 export const approvalProgramsMixed = (selected: readonly { programId: string }[]) =>
   new Set(selected.map(({ programId }) => programId)).size > 1;
 export const approvalScope = (search: ApprovalSearch, online = true) =>
-  JSON.stringify([search.program, search.offline || !online || undefined, search.sort, search.dir]);
+  JSON.stringify([
+    search.program,
+    search.facility,
+    search.processingPeriod,
+    search.processingScheduleId,
+    search.offline || !online || undefined,
+    search.sort,
+    search.dir,
+  ]);
 
 export const approvalSelectedIds = (picked: ApprovalSelection) =>
   [...picked].sort((a, b) => a[1].rowIndex - b[1].rowIndex).map(([id]) => id);

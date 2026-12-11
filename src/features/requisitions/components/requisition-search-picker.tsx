@@ -15,6 +15,7 @@ export function RequisitionSearchPicker(
   return (
     <FacilitySearchPicker
       {...props}
+      optional
       label={t('facility-program.facility')}
       placeholder={t('facility-program.facility-placeholder')}
       clearLabel={t('facility-program.clear-facility')}

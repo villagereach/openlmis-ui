@@ -1,15 +1,21 @@
 import type { z } from 'zod';
 import {
   ORDER_FILTERS,
-  ORDER_SORT_FIELDS,
+  statusFilter,
   toOrderParams,
   uuidFilter,
 } from '@/features/orders/lib/order-search';
-import { tableSearchSchema } from '@/lib/table-search';
+import { POD_STATUSES } from '@/lib/order-status';
+import { dateFilterSchema, tableSearchSchema } from '@/lib/table-search';
 
-export const podSearchSchema = tableSearchSchema(ORDER_SORT_FIELDS).extend({
+export const podSearchSchema = tableSearchSchema(['createdDate', 'status']).extend({
   ...ORDER_FILTERS,
   supplyingFacilityId: uuidFilter,
+  status: statusFilter(POD_STATUSES),
+  periodStart: dateFilterSchema,
+  periodEnd: dateFilterSchema,
+  processingScheduleId: uuidFilter,
+  processingPeriodId: uuidFilter,
 });
 export type PodListSearch = z.infer<typeof podSearchSchema>;
 export const toPodParams = (search: PodListSearch) => toOrderParams(search, 'pod');

@@ -110,18 +110,19 @@ export const Route = createFileRoute('/(protected)/_protected/requisitions/view'
     if (
       isOnline() &&
       !search.offline &&
-      search.facility &&
       !invalidDateRange(search) &&
-      facilityPrograms.length > 0
+      (!search.facility || facilityPrograms.length > 0)
     ) {
       queryClient.prefetchQuery(
         requisitionSearchOptions(
           toRequisitionQuery({
             ...search,
             facility: search.facility,
-            program: facilityPrograms.some(({ programId }) => programId === search.program)
-              ? search.program
-              : undefined,
+            program:
+              !search.facility ||
+              facilityPrograms.some(({ programId }) => programId === search.program)
+                ? search.program
+                : undefined,
           }),
         ),
       );
@@ -185,7 +186,6 @@ function PageSkeleton({
   columnView: ColumnView;
   search: RequisitionSearch;
 }) {
-  const { t } = useTranslation();
   return (
     <>
       <RequisitionSearchPickerSkeleton />
@@ -195,26 +195,14 @@ function PageSkeleton({
             disabled
             onFilterChange={noop}
             search={search}
-            view={
-              search.facility ? (
-                <ColumnsMenu columnView={columnView} search={search} onSearchChange={noop} />
-              ) : undefined
-            }
+            view={<ColumnsMenu columnView={columnView} search={search} onSearchChange={noop} />}
           />
         </fieldset>
-        {search.facility ? (
-          <RequisitionsTableSkeleton
-            cards={columnView.cards}
-            columns={columnView.columnView.visibility}
-            search={search}
-          />
-        ) : (
-          <OutcomeMessage
-            icon={<ClipboardListIcon />}
-            title={t('requisitions.view.pick-title')}
-            description={t('requisitions.view.pick-description')}
-          />
-        )}
+        <RequisitionsTableSkeleton
+          cards={columnView.cards}
+          columns={columnView.columnView.visibility}
+          search={search}
+        />
       </div>
     </>
   );
@@ -392,6 +380,14 @@ function RequisitionsBody({
   const facility = options.find(({ id }) => id === search.facility);
   const [refresh, setRefresh] = useState(0);
   const [draft, setDraft] = useState<string | null>(null);
+  const allPrograms = useMemo(
+    () => [
+      ...new Map(
+        options.flatMap(({ programs }) => programs).map((program) => [program.id, program]),
+      ).values(),
+    ],
+    [options],
+  );
   const [draftProgram, setDraftProgram] = useState<string | undefined>(search.program);
   const [draftOver, setDraftOver] = useState(search.facility);
   if (draftOver !== search.facility) {
@@ -399,14 +395,8 @@ function RequisitionsBody({
     setDraft(null);
     setDraftProgram(search.program);
   }
-  const draftedFacility = options.find(
-    ({ id }) =>
-      id ===
-      (draft ??
-        facility?.id ??
-        (!search.facility && options.length === 1 ? options[0]?.id : undefined)),
-  );
-  const pending = Boolean(facility && draft !== null && draft !== facility.id);
+  const draftedFacility = options.find(({ id }) => id === (draft ?? facility?.id));
+  const pending = draft !== null && draft !== (search.facility ?? '');
   const programValid =
     !search.program || !facility || facility.programs.some(({ id }) => id === search.program);
   const validSearch = useMemo(
@@ -418,14 +408,15 @@ function RequisitionsBody({
   }, [programValid, pending, onSearchChange]);
   const onSearch = useCallback(
     (next: string) => {
+      setDraft(null);
       setRefresh((value) => value + 1);
-      if (next === search.facility)
+      if ((next || undefined) === search.facility)
         void queryClient.invalidateQueries({ queryKey: queryKeys.requisitions.all });
       onSearchChange((previous) => ({
-        facility: next,
-        program: options
-          .find(({ id }) => id === next)
-          ?.programs.some(({ id }) => id === (pending ? draftProgram : previous.program))
+        facility: next || undefined,
+        program: (next ? options.find(({ id }) => id === next)?.programs : allPrograms)?.some(
+          ({ id }) => id === (pending ? draftProgram : previous.program),
+        )
           ? pending
             ? draftProgram
             : previous.program
@@ -433,18 +424,18 @@ function RequisitionsBody({
         page: undefined,
       }));
     },
-    [search.facility, queryClient, onSearchChange, options, pending, draftProgram],
+    [search.facility, queryClient, onSearchChange, options, pending, draftProgram, allPrograms],
   );
   const toolbar = (
     <RequisitionsToolbar
-      programs={draftedFacility?.programs}
+      programs={draftedFacility?.programs ?? allPrograms}
       search={pending ? { ...search, program: draftProgram } : search}
       onFilterChange={(patch) => {
         if (pending && 'program' in patch) setDraftProgram(patch.program);
         else onSearchChange(patch, true);
       }}
       view={
-        facility && !pending ? (
+        !pending ? (
           <ColumnsMenu columnView={columnView} search={search} onSearchChange={onSearchChange} />
         ) : undefined
       }
@@ -459,26 +450,12 @@ function RequisitionsBody({
         search={search}
       />
     );
-  } else if (!facility) {
+  } else if (!facility && search.facility) {
     outcome = (
       <OutcomeMessage
-        icon={search.facility ? <ShieldAlertIcon /> : <ClipboardListIcon />}
-        title={t(
-          search.facility
-            ? 'requisitions.view.refused-title'
-            : draftedFacility
-              ? 'requisitions.view.search-pending-title'
-              : 'requisitions.view.pick-title',
-        )}
-        description={t(
-          options.length === 0
-            ? 'requisitions.view.no-facilities'
-            : search.facility
-              ? 'requisitions.view.refused-description'
-              : draftedFacility
-                ? 'requisitions.view.search-pending-description'
-                : 'requisitions.view.pick-description',
-        )}
+        icon={<ShieldAlertIcon />}
+        title={t('requisitions.view.refused-title')}
+        description={t('requisitions.view.refused-description')}
       />
     );
   } else if (pending) {
@@ -512,7 +489,6 @@ function RequisitionsBody({
       <RequisitionsResults
         refresh={refresh}
         columnView={columnView}
-        facility={facility}
         search={validSearch}
         onSearchChange={onSearchChange}
       />
@@ -524,7 +500,7 @@ function RequisitionsBody({
         <RequisitionSearchPicker
           applied={search.facility}
           onDraftChange={(facilityId) => {
-            setDraft(facilityId);
+            setDraft(facilityId ?? '');
             setDraftProgram(search.program);
           }}
           onSearch={onSearch}
@@ -562,18 +538,16 @@ function OutcomeMessage({
 function RequisitionsResults({
   refresh,
   columnView,
-  facility,
   search,
   onSearchChange,
 }: {
   columnView: ColumnView;
-  facility: SearchFacility;
   refresh: number;
   search: RequisitionSearch;
   onSearchChange: SearchChange<RequisitionSearch>;
 }) {
   const { t } = useTranslation();
-  const applied = useMemo(() => ({ ...search, facility: facility.id }), [search, facility.id]);
+  const applied = search;
   return (
     <QueryBoundary
       errorComponent={({ error, reset }) => (
