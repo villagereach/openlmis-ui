@@ -26,6 +26,9 @@ const summary = {
   districtSupervisoryNodeIds: { North: ['node'], South: ['node'] },
 };
 vi.mock('@/components/app-shell/nav-access', () => ({ useCanOpen: () => () => true }));
+vi.mock('@/features/auth/api/api', () => ({
+  fetchPermissionStrings: vi.fn(async () => ['REQUISITION_APPROVE']),
+}));
 vi.mock('@/features/reference-data/api/api', () => ({
   fetchUserRecord: vi.fn(async () => ({
     id: 'user',

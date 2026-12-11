@@ -22,6 +22,7 @@ import {
   WorkspaceIcon,
   WorkspaceTitle,
 } from '@/components/workspace/workspace';
+import { requireRouteRights } from '@/features/auth/lib/access';
 import { fetchSelvDistrict, fetchSelvSummary } from '@/features/requisitions/api/selv-batch-api';
 import {
   APPROVAL_HIDEABLE_COLUMNS,
@@ -73,7 +74,8 @@ export const Route = createFileRoute('/(protected)/_protected/requisitions/selv-
     processingPeriod: search.processingPeriod,
     district: search.district,
   }),
-  loader: async ({ context: { queryClient }, deps }) => {
+  loader: async ({ route, context: { queryClient }, deps }) => {
+    await requireRouteRights(queryClient, route);
     const access = await selvBatchAccess(queryClient, deps.program);
     queryClient.prefetchQuery(districtOptions(deps, access.nodes));
     return access;

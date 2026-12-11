@@ -1,13 +1,15 @@
+import { useStore } from '@tanstack/react-form';
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { ClipboardCheckIcon } from 'lucide-react';
+import { ClipboardCheckIcon, SearchIcon } from 'lucide-react';
 import { type CSSProperties, Fragment, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { ErrorFallback } from '@/components/app-shell/error-fallback';
 import { QueryBoundary } from '@/components/app-shell/query-boundary';
 import { DataTableHeaderLabel } from '@/components/data-table/data-table';
-import { DataTableComboboxFilter } from '@/components/data-table/data-table-filters';
+import { useAppForm } from '@/components/form/form';
+import { SelectorFrame } from '@/components/pickers/facility-program-selector/facility-program-selector';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -30,6 +32,7 @@ import {
   WorkspaceIcon,
   WorkspaceTitle,
 } from '@/components/workspace/workspace';
+import { requireRouteRights } from '@/features/auth/lib/access';
 import { processingPeriodsOptions } from '@/features/reference-data/api/queries';
 import { approveSelvSummary, selvSummaryOptions } from '@/features/requisitions/api/selv-batch-api';
 import { SelvSummaryCards } from '@/features/requisitions/components/selv-summary-cards';
@@ -48,7 +51,8 @@ export const Route = createFileRoute('/(protected)/_protected/requisitions/batch
   staticData: { rights: [RIGHTS.requisitionApprove] },
   validateSearch: selvBatchSearchSchema,
   loaderDeps: ({ search }) => search,
-  loader: async ({ context: { queryClient }, deps }) => {
+  loader: async ({ route, context: { queryClient }, deps }) => {
+    await requireRouteRights(queryClient, route);
     const access = await selvBatchAccess(queryClient, deps.program);
     const today = new Date();
     const endDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
@@ -63,105 +67,79 @@ function BatchApprovalPage() {
   const { t } = useTranslation();
   const { programs, endDate } = Route.useLoaderData();
   const search = Route.useSearch();
+  const approval = useSummaryApproval();
   return (
-    <Workspace width="wide">
-      <WorkspaceHeader>
-        <WorkspaceHeading>
-          <WorkspaceIcon>
-            <ClipboardCheckIcon />
-          </WorkspaceIcon>
-          <WorkspaceTitle>{t('selv.batch.title')}</WorkspaceTitle>
-          <WorkspaceDescription>{t('selv.batch.description')}</WorkspaceDescription>
-        </WorkspaceHeading>
-      </WorkspaceHeader>
-      <WorkspaceContent>
-        <div className="flex flex-col gap-4">
-          <QueryBoundary
-            errorComponent={ErrorFallback}
-            resetKey={endDate}
-            pendingFallback={
-              <div className="h-9">
-                <Skeleton />
-              </div>
-            }
-          >
-            <SummaryPicker key={JSON.stringify(search)} programs={programs} endDate={endDate} />
-          </QueryBoundary>
-          {search.program && search.processingPeriod ? (
+    <>
+      <Workspace width="wide">
+        <WorkspaceHeader>
+          <WorkspaceHeading>
+            <WorkspaceIcon>
+              <ClipboardCheckIcon />
+            </WorkspaceIcon>
+            <WorkspaceTitle>{t('selv.batch.title')}</WorkspaceTitle>
+            <WorkspaceDescription>{t('selv.batch.description')}</WorkspaceDescription>
+          </WorkspaceHeading>
+        </WorkspaceHeader>
+        <WorkspaceContent>
+          <div className="flex flex-col gap-4">
             <QueryBoundary
               errorComponent={ErrorFallback}
-              resetKey={JSON.stringify(search)}
+              resetKey={endDate}
               pendingFallback={
-                <div className="h-40">
+                <div className="h-9">
                   <Skeleton />
                 </div>
               }
             >
-              <DistrictSummary program={search.program} period={search.processingPeriod} />
+              <SummaryPicker key={JSON.stringify(search)} programs={programs} endDate={endDate} />
             </QueryBoundary>
-          ) : (
-            <p>{t('selv.batch.choose')}</p>
-          )}
-        </div>
-      </WorkspaceContent>
-    </Workspace>
+            {search.program && search.processingPeriod ? (
+              <QueryBoundary
+                errorComponent={ErrorFallback}
+                resetKey={JSON.stringify(search)}
+                pendingFallback={
+                  <div className="h-40">
+                    <Skeleton />
+                  </div>
+                }
+              >
+                <DistrictSummary
+                  program={search.program}
+                  period={search.processingPeriod}
+                  approval={approval}
+                />
+              </QueryBoundary>
+            ) : (
+              <p>{t('selv.batch.choose')}</p>
+            )}
+          </div>
+        </WorkspaceContent>
+      </Workspace>
+      {search.program && search.processingPeriod && (
+        <QueryBoundary
+          errorComponent={() => null}
+          resetKey={JSON.stringify(search)}
+          pendingFallback={null}
+        >
+          <ApproveAllFooter
+            program={search.program}
+            period={search.processingPeriod}
+            approval={approval}
+          />
+        </QueryBoundary>
+      )}
+    </>
   );
 }
-function SummaryPicker({
-  programs,
-  endDate,
-}: {
-  programs: { id: string; name?: string | null }[];
-  endDate: string;
-}) {
+type SummaryApproval = ReturnType<typeof useSummaryApproval>;
+function useSummaryApproval() {
   const { t } = useTranslation();
-  const search = Route.useSearch();
-  const navigate = Route.useNavigate();
-  const [program, setProgram] = useState(search.program ?? '');
-  const [period, setPeriod] = useState(search.processingPeriod ?? '');
-  const { data: periods } = useSuspenseQuery(processingPeriodsOptions({ endDate }));
-  return (
-    <form
-      className="flex flex-wrap items-end gap-3"
-      data-tour={TOUR_ANCHORS.selvBatchPicker}
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (program && period) void navigate({ search: { program, processingPeriod: period } });
-      }}
-    >
-      <div className="min-w-52 flex-1">
-        <DataTableComboboxFilter
-          label={t('requisitions.filters.program')}
-          value={program}
-          options={programs.map((p) => ({ value: p.id, label: p.name ?? p.id }))}
-          onValueChange={setProgram}
-        />
-      </div>
-      <div className="min-w-52 flex-1">
-        <DataTableComboboxFilter
-          label={t('selv.filters.processing-period')}
-          value={period}
-          options={periods.map((p) => ({ value: p.id, label: p.name }))}
-          onValueChange={setPeriod}
-        />
-      </div>
-      <Button type="submit" disabled={!program || !period}>
-        {t('facility-program.search')}
-      </Button>
-    </form>
-  );
-}
-function DistrictSummary({ program, period }: { program: string; period: string }) {
-  const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
-  const { data } = useSuspenseQuery(selvSummaryOptions(program, period));
   const online = useOnline();
   const running = useRef(false);
-  const layout = useCardLayout<HTMLDivElement>();
   const [failures, setFailures] = useState<Map<string, string>>(new Map());
   const mutation = useSessionMutation({
-    mutationFn: (district: string | undefined) =>
-      approveSelvSummary(queryClient, summaryIds(data.summary, district)),
+    mutationFn: (ids: string[]) => approveSelvSummary(queryClient, ids),
     onSuccess: ({ succeeded, failed, copyFailure }) => {
       if (copyFailure) toast.warning(t('requisitions.offline.unavailable-description'));
       setFailures(failed);
@@ -177,6 +155,125 @@ function DistrictSummary({ program, period }: { program: string; period: string 
       if (description !== null) toast.error(description);
     },
   });
+  return {
+    failures,
+    busy: mutation.isPending || !online,
+    approve: (ids: string[]) => {
+      if (running.current) return;
+      running.current = true;
+      mutation.mutate(ids);
+    },
+  };
+}
+function ApproveAllFooter({
+  program,
+  period,
+  approval,
+}: {
+  program: string;
+  period: string;
+  approval: SummaryApproval;
+}) {
+  const { t } = useTranslation();
+  const { data } = useSuspenseQuery(selvSummaryOptions(program, period));
+  const ids = summaryIds(data.summary);
+  return (
+    <WorkspaceFooter width="wide">
+      <span />
+      <div data-tour={TOUR_ANCHORS.selvBatchApprove}>
+        <Button
+          size="lg"
+          disabled={approval.busy || !ids.length}
+          onClick={() => approval.approve(ids)}
+        >
+          {t('selv.batch.title')}
+        </Button>
+      </div>
+    </WorkspaceFooter>
+  );
+}
+function SummaryPicker({
+  programs,
+  endDate,
+}: {
+  programs: { id: string; name?: string | null }[];
+  endDate: string;
+}) {
+  const { t } = useTranslation();
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const { data: periods } = useSuspenseQuery(processingPeriodsOptions({ endDate }));
+  const form = useAppForm({
+    defaultValues: {
+      program: search.program ?? null,
+      period: search.processingPeriod ?? null,
+    } as { program: string | null; period: string | null },
+    onSubmit: ({ value }) => {
+      if (value.program && value.period)
+        void navigate({ search: { program: value.program, processingPeriod: value.period } });
+    },
+  });
+  const ready = useStore(form.store, (state) => !!state.values.program && !!state.values.period);
+  const programLabel = t('requisitions.filters.program');
+  const periodLabel = t('selv.filters.processing-period');
+  return (
+    <form
+      noValidate
+      data-tour={TOUR_ANCHORS.selvBatchPicker}
+      onSubmit={(event) => {
+        event.preventDefault();
+        void form.handleSubmit();
+      }}
+    >
+      <SelectorFrame
+        search={
+          <Button type="submit" size="lg" disabled={!ready}>
+            <SearchIcon data-icon="inline-start" />
+            {t('facility-program.search')}
+          </Button>
+        }
+      >
+        <form.AppField name="program" key="program">
+          {(field) => (
+            <field.ComboboxField
+              label={programLabel}
+              items={programs.map((p) => ({ value: p.id, label: p.name ?? p.id }))}
+              clearLabel={t('data-table.clear-filter', { label: programLabel })}
+              emptyMessage={t('data-table.no-matches')}
+              limit={-1}
+              size="lg"
+            />
+          )}
+        </form.AppField>
+        <form.AppField name="period" key="period">
+          {(field) => (
+            <field.ComboboxField
+              label={periodLabel}
+              items={periods.map((p) => ({ value: p.id, label: p.name }))}
+              clearLabel={t('data-table.clear-filter', { label: periodLabel })}
+              emptyMessage={t('data-table.no-matches')}
+              limit={-1}
+              size="lg"
+            />
+          )}
+        </form.AppField>
+      </SelectorFrame>
+    </form>
+  );
+}
+function DistrictSummary({
+  program,
+  period,
+  approval,
+}: {
+  program: string;
+  period: string;
+  approval: SummaryApproval;
+}) {
+  const { t, i18n } = useTranslation();
+  const { data } = useSuspenseQuery(selvSummaryOptions(program, period));
+  const online = useOnline();
+  const layout = useCardLayout<HTMLDivElement>();
   const number = new Intl.NumberFormat(i18n.language);
   const cost = new Intl.NumberFormat(i18n.language, {
     minimumFractionDigits: 2,
@@ -184,21 +281,34 @@ function DistrictSummary({ program, period }: { program: string; period: string 
   });
   const fields = ['stockOnHand', 'requestedQuantity', 'cost'] as const;
   const labels = ['selv.batch.stock', 'selv.batch.requested', 'selv.batch.cost'] as const;
-  const busy = mutation.isPending || !online;
-  const approve = (district?: string) => {
-    if (running.current) return;
-    running.current = true;
-    mutation.mutate(district);
-  };
+  const { busy } = approval;
+  const approve = (district: string) => approval.approve(summaryIds(data.summary, district));
+  const failureLines = [
+    ...new Set(
+      [...approval.failures].map(([id, reason]) =>
+        t('requisitions.batch.failure-line', {
+          requisition:
+            Object.entries(data.summary.districtRequisitionIds).find(([, ids]) =>
+              ids.includes(id),
+            )?.[0] ?? id,
+          reason: batchReasonText(batchReason(reason), t),
+        }),
+      ),
+    ),
+  ];
   return (
     <>
-      {[...failures].map(([id, reason]) => (
-        <Alert key={id} variant="warning">
+      {failureLines.length > 0 && (
+        <Alert variant="warning">
           <AlertDescription>
-            {id}: {batchReasonText(batchReason(reason), t)}
+            <ul className="flex flex-col gap-1">
+              {failureLines.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
           </AlertDescription>
         </Alert>
-      ))}
+      )}
       {!online && (
         <Alert variant="info">
           <AlertDescription>{t('offline.action-description')}</AlertDescription>
@@ -265,7 +375,9 @@ function DistrictSummary({ program, period }: { program: string; period: string 
                     </div>
                   </TableHead>
                 ))}
-                <TableHead colSpan={3}>{t('selv.batch.total')}</TableHead>
+                <TableHead colSpan={3}>
+                  <DataTableHeaderLabel>{t('selv.batch.total')}</DataTableHeaderLabel>
+                </TableHead>
               </TableRow>
               <TableRow surface="muted" pinned>
                 {[...data.districts, '__total'].flatMap((district) =>
@@ -322,18 +434,6 @@ function DistrictSummary({ program, period }: { program: string; period: string 
           </Table>
         )}
       </div>
-      <WorkspaceFooter width="wide">
-        <span />
-        <div data-tour={TOUR_ANCHORS.selvBatchApprove}>
-          <Button
-            size="lg"
-            disabled={busy || !summaryIds(data.summary).length}
-            onClick={() => approve()}
-          >
-            {t('selv.batch.title')}
-          </Button>
-        </div>
-      </WorkspaceFooter>
     </>
   );
 }
