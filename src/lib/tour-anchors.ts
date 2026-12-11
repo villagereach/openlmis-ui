@@ -2,6 +2,9 @@ import type { LiveNavParent } from '@/lib/types';
 
 /** `data-tour` values that onboarding tours point at; screens set them and hold no tour logic. */
 export const TOUR_ANCHORS = {
+  selvBatchPicker: 'selv-batch-picker',
+  selvBatchSummary: 'selv-batch-summary',
+  selvBatchApprove: 'selv-batch-approve',
   exchangeRateCurrent: 'exchange-rate-current',
   requisitionsPicker: 'requisitions-picker',
   requisitionsResults: 'requisitions-results',

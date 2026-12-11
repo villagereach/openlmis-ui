@@ -97,6 +97,7 @@ export const NAV_GROUPS: NavGroup[] = [
           },
           { titleKey: 'nav.requisitions.create-authorize', to: '/requisitions/initiate' },
           { titleKey: 'nav.requisitions.approve', to: '/requisitions/approve' },
+          { titleKey: 'selv.batch.title', to: '/requisitions/batch-approval-list' },
           { titleKey: 'nav.requisitions.convert-to-order', to: '/requisitions/convert' },
           { titleKey: 'nav.requisitions.view', to: '/requisitions/view' },
         ],

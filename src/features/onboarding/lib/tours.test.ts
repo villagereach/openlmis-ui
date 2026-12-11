@@ -14,6 +14,7 @@ const guidedPages = [
       to.startsWith('/orders/'),
   ),
   '/requisitions/approve_/batch',
+  '/requisitions/selv-approval-list',
   '/requisitions/create-orders_/$orderIds',
   '/orders/fulfillment_/$orderId',
   '/orders/proof-of-delivery_/$podId',

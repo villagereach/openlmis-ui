@@ -13,6 +13,7 @@ import { requisitionDetailTour } from '@/features/onboarding/tours/requisition-d
 import { requisitionWorkflowTours } from '@/features/onboarding/tours/requisition-workflows.tour';
 import { requisitionsViewTour } from '@/features/onboarding/tours/requisitions-view.tour';
 import { reverseTour } from '@/features/onboarding/tours/reverse.tour';
+import { selvBatchApprovalTours } from '@/features/onboarding/tours/selv-batch-approval.tour';
 import { exchangeRatesTour } from '@/features/onboarding/tours/selv-exchange-rates.tour';
 import { supplyLinesTour } from '@/features/onboarding/tours/selv-supply-lines.tour';
 import { stockCardTour } from '@/features/onboarding/tours/stock-card.tour';
@@ -37,6 +38,7 @@ const TOURS: readonly Tour[] = [
   ...ordersTours,
   supplyLinesTour,
   exchangeRatesTour,
+  ...selvBatchApprovalTours,
   adminListTour,
   ...adminEditorTours,
   reverseTour,

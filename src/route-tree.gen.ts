@@ -61,9 +61,11 @@ import { Route as protectedProtectedProfileIndexRouteImport } from './routes/(pr
 import { Route as protectedProtectedProfileNotificationsRouteImport } from './routes/(protected)/_protected.profile.notifications'
 import { Route as protectedProtectedProfileRolesRouteImport } from './routes/(protected)/_protected.profile.roles'
 import { Route as protectedProtectedRequisitionsApproveRouteImport } from './routes/(protected)/_protected.requisitions.approve'
+import { Route as protectedProtectedRequisitionsBatchApprovalListRouteImport } from './routes/(protected)/_protected.requisitions.batch-approval-list'
 import { Route as protectedProtectedRequisitionsConvertRouteImport } from './routes/(protected)/_protected.requisitions.convert'
 import { Route as protectedProtectedRequisitionsCreateOrdersRouteImport } from './routes/(protected)/_protected.requisitions.create-orders'
 import { Route as protectedProtectedRequisitionsInitiateRouteImport } from './routes/(protected)/_protected.requisitions.initiate'
+import { Route as protectedProtectedRequisitionsSelvApprovalListRouteImport } from './routes/(protected)/_protected.requisitions.selv-approval-list'
 import { Route as protectedProtectedRequisitionsViewRouteImport } from './routes/(protected)/_protected.requisitions.view'
 import { Route as protectedProtectedSettingsIndexRouteImport } from './routes/(protected)/_protected.settings.index'
 import { Route as protectedProtectedSettingsFeatureFlagsRouteImport } from './routes/(protected)/_protected.settings.feature-flags'
@@ -421,6 +423,12 @@ const protectedProtectedRequisitionsApproveRoute =
     path: '/requisitions/approve',
     getParentRoute: () => protectedProtectedRoute,
   } as any)
+const protectedProtectedRequisitionsBatchApprovalListRoute =
+  protectedProtectedRequisitionsBatchApprovalListRouteImport.update({
+    id: '/requisitions/batch-approval-list',
+    path: '/requisitions/batch-approval-list',
+    getParentRoute: () => protectedProtectedRoute,
+  } as any)
 const protectedProtectedRequisitionsConvertRoute =
   protectedProtectedRequisitionsConvertRouteImport.update({
     id: '/requisitions/convert',
@@ -437,6 +445,12 @@ const protectedProtectedRequisitionsInitiateRoute =
   protectedProtectedRequisitionsInitiateRouteImport.update({
     id: '/requisitions/initiate',
     path: '/requisitions/initiate',
+    getParentRoute: () => protectedProtectedRoute,
+  } as any)
+const protectedProtectedRequisitionsSelvApprovalListRoute =
+  protectedProtectedRequisitionsSelvApprovalListRouteImport.update({
+    id: '/requisitions/selv-approval-list',
+    path: '/requisitions/selv-approval-list',
     getParentRoute: () => protectedProtectedRoute,
   } as any)
 const protectedProtectedRequisitionsViewRoute =
@@ -807,9 +821,11 @@ export interface FileRoutesByFullPath {
   '/profile/notifications': typeof protectedProtectedProfileNotificationsRoute
   '/profile/roles': typeof protectedProtectedProfileRolesRoute
   '/requisitions/approve': typeof protectedProtectedRequisitionsApproveRoute
+  '/requisitions/batch-approval-list': typeof protectedProtectedRequisitionsBatchApprovalListRoute
   '/requisitions/convert': typeof protectedProtectedRequisitionsConvertRoute
   '/requisitions/create-orders': typeof protectedProtectedRequisitionsCreateOrdersRoute
   '/requisitions/initiate': typeof protectedProtectedRequisitionsInitiateRoute
+  '/requisitions/selv-approval-list': typeof protectedProtectedRequisitionsSelvApprovalListRoute
   '/requisitions/view': typeof protectedProtectedRequisitionsViewRoute
   '/settings/feature-flags': typeof protectedProtectedSettingsFeatureFlagsRoute
   '/settings/theme': typeof protectedProtectedSettingsThemeRoute
@@ -912,9 +928,11 @@ export interface FileRoutesByTo {
   '/profile/notifications': typeof protectedProtectedProfileNotificationsRoute
   '/profile/roles': typeof protectedProtectedProfileRolesRoute
   '/requisitions/approve': typeof protectedProtectedRequisitionsApproveRoute
+  '/requisitions/batch-approval-list': typeof protectedProtectedRequisitionsBatchApprovalListRoute
   '/requisitions/convert': typeof protectedProtectedRequisitionsConvertRoute
   '/requisitions/create-orders': typeof protectedProtectedRequisitionsCreateOrdersRoute
   '/requisitions/initiate': typeof protectedProtectedRequisitionsInitiateRoute
+  '/requisitions/selv-approval-list': typeof protectedProtectedRequisitionsSelvApprovalListRoute
   '/requisitions/view': typeof protectedProtectedRequisitionsViewRoute
   '/settings/feature-flags': typeof protectedProtectedSettingsFeatureFlagsRoute
   '/settings/theme': typeof protectedProtectedSettingsThemeRoute
@@ -1020,9 +1038,11 @@ export interface FileRoutesById {
   '/(protected)/_protected/profile/notifications': typeof protectedProtectedProfileNotificationsRoute
   '/(protected)/_protected/profile/roles': typeof protectedProtectedProfileRolesRoute
   '/(protected)/_protected/requisitions/approve': typeof protectedProtectedRequisitionsApproveRoute
+  '/(protected)/_protected/requisitions/batch-approval-list': typeof protectedProtectedRequisitionsBatchApprovalListRoute
   '/(protected)/_protected/requisitions/convert': typeof protectedProtectedRequisitionsConvertRoute
   '/(protected)/_protected/requisitions/create-orders': typeof protectedProtectedRequisitionsCreateOrdersRoute
   '/(protected)/_protected/requisitions/initiate': typeof protectedProtectedRequisitionsInitiateRoute
+  '/(protected)/_protected/requisitions/selv-approval-list': typeof protectedProtectedRequisitionsSelvApprovalListRoute
   '/(protected)/_protected/requisitions/view': typeof protectedProtectedRequisitionsViewRoute
   '/(protected)/_protected/settings/feature-flags': typeof protectedProtectedSettingsFeatureFlagsRoute
   '/(protected)/_protected/settings/theme': typeof protectedProtectedSettingsThemeRoute
@@ -1129,9 +1149,11 @@ export interface FileRouteTypes {
     | '/profile/notifications'
     | '/profile/roles'
     | '/requisitions/approve'
+    | '/requisitions/batch-approval-list'
     | '/requisitions/convert'
     | '/requisitions/create-orders'
     | '/requisitions/initiate'
+    | '/requisitions/selv-approval-list'
     | '/requisitions/view'
     | '/settings/feature-flags'
     | '/settings/theme'
@@ -1234,9 +1256,11 @@ export interface FileRouteTypes {
     | '/profile/notifications'
     | '/profile/roles'
     | '/requisitions/approve'
+    | '/requisitions/batch-approval-list'
     | '/requisitions/convert'
     | '/requisitions/create-orders'
     | '/requisitions/initiate'
+    | '/requisitions/selv-approval-list'
     | '/requisitions/view'
     | '/settings/feature-flags'
     | '/settings/theme'
@@ -1341,9 +1365,11 @@ export interface FileRouteTypes {
     | '/(protected)/_protected/profile/notifications'
     | '/(protected)/_protected/profile/roles'
     | '/(protected)/_protected/requisitions/approve'
+    | '/(protected)/_protected/requisitions/batch-approval-list'
     | '/(protected)/_protected/requisitions/convert'
     | '/(protected)/_protected/requisitions/create-orders'
     | '/(protected)/_protected/requisitions/initiate'
+    | '/(protected)/_protected/requisitions/selv-approval-list'
     | '/(protected)/_protected/requisitions/view'
     | '/(protected)/_protected/settings/feature-flags'
     | '/(protected)/_protected/settings/theme'
@@ -1772,6 +1798,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof protectedProtectedRequisitionsApproveRouteImport
       parentRoute: typeof protectedProtectedRoute
     }
+    '/(protected)/_protected/requisitions/batch-approval-list': {
+      id: '/(protected)/_protected/requisitions/batch-approval-list'
+      path: '/requisitions/batch-approval-list'
+      fullPath: '/requisitions/batch-approval-list'
+      preLoaderRoute: typeof protectedProtectedRequisitionsBatchApprovalListRouteImport
+      parentRoute: typeof protectedProtectedRoute
+    }
     '/(protected)/_protected/requisitions/convert': {
       id: '/(protected)/_protected/requisitions/convert'
       path: '/requisitions/convert'
@@ -1791,6 +1824,13 @@ declare module '@tanstack/react-router' {
       path: '/requisitions/initiate'
       fullPath: '/requisitions/initiate'
       preLoaderRoute: typeof protectedProtectedRequisitionsInitiateRouteImport
+      parentRoute: typeof protectedProtectedRoute
+    }
+    '/(protected)/_protected/requisitions/selv-approval-list': {
+      id: '/(protected)/_protected/requisitions/selv-approval-list'
+      path: '/requisitions/selv-approval-list'
+      fullPath: '/requisitions/selv-approval-list'
+      preLoaderRoute: typeof protectedProtectedRequisitionsSelvApprovalListRouteImport
       parentRoute: typeof protectedProtectedRoute
     }
     '/(protected)/_protected/requisitions/view': {
@@ -2263,9 +2303,11 @@ interface protectedProtectedRouteChildren {
   protectedProtectedOrdersProofOfDeliveryRoute: typeof protectedProtectedOrdersProofOfDeliveryRoute
   protectedProtectedOrdersViewRoute: typeof protectedProtectedOrdersViewRoute
   protectedProtectedRequisitionsApproveRoute: typeof protectedProtectedRequisitionsApproveRoute
+  protectedProtectedRequisitionsBatchApprovalListRoute: typeof protectedProtectedRequisitionsBatchApprovalListRoute
   protectedProtectedRequisitionsConvertRoute: typeof protectedProtectedRequisitionsConvertRoute
   protectedProtectedRequisitionsCreateOrdersRoute: typeof protectedProtectedRequisitionsCreateOrdersRoute
   protectedProtectedRequisitionsInitiateRoute: typeof protectedProtectedRequisitionsInitiateRoute
+  protectedProtectedRequisitionsSelvApprovalListRoute: typeof protectedProtectedRequisitionsSelvApprovalListRoute
   protectedProtectedRequisitionsViewRoute: typeof protectedProtectedRequisitionsViewRoute
   protectedProtectedStockManagementAdjustmentsRoute: typeof protectedProtectedStockManagementAdjustmentsRoute
   protectedProtectedStockManagementIssueRoute: typeof protectedProtectedStockManagementIssueRoute
@@ -2390,12 +2432,16 @@ const protectedProtectedRouteChildren: protectedProtectedRouteChildren = {
   protectedProtectedOrdersViewRoute: protectedProtectedOrdersViewRoute,
   protectedProtectedRequisitionsApproveRoute:
     protectedProtectedRequisitionsApproveRoute,
+  protectedProtectedRequisitionsBatchApprovalListRoute:
+    protectedProtectedRequisitionsBatchApprovalListRoute,
   protectedProtectedRequisitionsConvertRoute:
     protectedProtectedRequisitionsConvertRoute,
   protectedProtectedRequisitionsCreateOrdersRoute:
     protectedProtectedRequisitionsCreateOrdersRoute,
   protectedProtectedRequisitionsInitiateRoute:
     protectedProtectedRequisitionsInitiateRoute,
+  protectedProtectedRequisitionsSelvApprovalListRoute:
+    protectedProtectedRequisitionsSelvApprovalListRoute,
   protectedProtectedRequisitionsViewRoute:
     protectedProtectedRequisitionsViewRoute,
   protectedProtectedStockManagementAdjustmentsRoute:
