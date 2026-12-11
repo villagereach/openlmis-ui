@@ -2,6 +2,8 @@ import { ORDER_NUMBER_MESSAGES } from '@/features/orders/lib/order-numbers';
 import {
   availableShipmentPacks,
   invalidShipmentPackSize,
+  type ShipmentUnit,
+  shipmentFillPacks,
 } from '@/features/orders/lib/shipment-quantities';
 import type { ShipmentSavedLine, ShipmentSummary } from '@/features/orders/lib/shipment-types';
 import type { Order, OrderProduct } from '@/features/orders/lib/types';
@@ -11,6 +13,7 @@ export type ShipmentLot = { id: string; lotCode?: string; expirationDate?: strin
 export type ShipmentLine = {
   key: string;
   id?: string;
+  saved?: boolean;
   orderedProductId: string;
   orderedProductIds?: readonly string[];
   product: OrderProduct;
@@ -70,8 +73,10 @@ export function buildShipmentLines({
         });
     }
   }
-  const result = readOnly ? new Map<string, ShipmentLine>() : new Map(stock);
-  for (const saved of savedLines) {
+  const result = readOnly
+    ? new Map<string, ShipmentLine>()
+    : new Map([...stock].filter(([, line]) => !line.lot || line.stockOnHand > 0));
+  for (const saved of validShipmentSavedLines(savedLines)) {
     const key = shipmentLineKey(saved.orderable.id, saved.lot?.id);
     const current = stock.get(key);
     const product = products.find(
@@ -91,6 +96,7 @@ export function buildShipmentLines({
       ...current,
       key,
       id: saved.id,
+      saved: true,
       orderedProductId,
       product: {
         ...product,
@@ -145,7 +151,9 @@ export function shipmentGroups(
       items.length === 1 && items[0].product.id === order.orderable.id && !items[0].lot;
     const empty = noStock(items);
     const visible = empty
-      ? items.filter((line) => (retained ? retained.has(line.key) : (line.fill ?? 0) > 0))
+      ? items.filter(
+          (line) => line.saved || (retained ? retained.has(line.key) : (line.fill ?? 0) > 0),
+        )
       : items;
     const ids = [...new Set(visible.map((line) => line.product.id))];
     return {
@@ -173,14 +181,26 @@ export function shipmentGroups(
   });
 }
 
-export function validateShipmentFill(line: ShipmentLine, fill: string | number | null) {
+export function validateShipmentFill(
+  line: ShipmentLine,
+  fill: string | number | null,
+  unit: ShipmentUnit = 'PACKS',
+) {
   const text = String(fill ?? '');
   const format = wholeNumberError(text, ORDER_NUMBER_MESSAGES);
   if (format) return format;
-  const value = toWholeNumber(text);
-  if (invalidShipmentPackSize(line.product.netContent, value))
+  const value = shipmentFillPacks(text, line.product, unit) ?? 0;
+  if (invalidShipmentPackSize(line.product.netContent, toWholeNumber(text)))
     return 'orders.shipment.invalid-pack-size';
   if (value > availableShipmentPacks(line.stockOnHand, line.product.netContent))
     return 'orders.shipment.fill-exceeds-stock';
   return null;
 }
+
+export const validShipmentSavedLines = (lines: readonly ShipmentSavedLine[]) =>
+  lines.filter(
+    (
+      line,
+    ): line is ShipmentSavedLine & { orderable: NonNullable<ShipmentSavedLine['orderable']> } =>
+      !!line.orderable?.id,
+  );

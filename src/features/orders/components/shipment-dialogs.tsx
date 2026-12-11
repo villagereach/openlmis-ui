@@ -9,10 +9,13 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import { SelvShipmentConfirmDialog } from '@/features/orders/components/selv-shipment-confirm-dialog';
 import type { ShipmentAction } from '@/features/orders/components/shipment-footer';
+import type { ShipmentConfirmation, ShipmentInventory } from '@/features/orders/lib/selv-shipment';
 
 export function ShipmentDialogs({
   action,
+  inventory,
   pending,
   onClose,
   onConfirm,
@@ -22,19 +25,27 @@ export function ShipmentDialogs({
   onReload,
 }: {
   action: ShipmentAction | null;
+  inventory: ShipmentInventory;
   pending: boolean;
   onClose: () => void;
-  onConfirm: () => void;
+  onConfirm: (value?: ShipmentConfirmation) => void;
   failure: { title: string; description: string } | null;
   onFailureClose: () => void;
   gone: boolean;
   onReload: () => void;
 }) {
   const { t } = useTranslation();
-  const confirmation =
-    action === 'delete' || action === 'cancel' || action === 'confirm' ? action : null;
+  const confirmation = action === 'delete' || action === 'cancel' ? action : null;
   return (
     <>
+      {action === 'confirm' && (
+        <SelvShipmentConfirmDialog
+          pending={pending}
+          inventory={inventory}
+          onClose={onClose}
+          onConfirm={onConfirm}
+        />
+      )}
       <AlertDialog
         open={!!confirmation}
         onOpenChange={(open) => {
@@ -52,11 +63,7 @@ export function ShipmentDialogs({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={pending}>{t('dialog.cancel')}</AlertDialogCancel>
-            <Button
-              variant={confirmation === 'confirm' ? 'default' : 'destructive'}
-              disabled={pending}
-              onClick={onConfirm}
-            >
+            <Button variant="destructive" disabled={pending} onClick={() => onConfirm()}>
               {confirmation && t(`orders.shipment.${confirmation}`)}
             </Button>
           </AlertDialogFooter>

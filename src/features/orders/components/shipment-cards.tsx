@@ -81,7 +81,12 @@ function ShipmentCardRow(
       <CardRows>
         {cardColumns(props.row).map((column) =>
           column === 'fill' && props.row.line && props.canEdit ? (
-            <CardControlRow key={column} label={t('orders.shipment.fill')}>
+            <CardControlRow
+              key={column}
+              label={t(
+                props.unit === 'DOSES' ? 'selv.shipment.fill-doses' : 'orders.shipment.fill',
+              )}
+            >
               <ShipmentFill {...props} line={props.row.line} />
             </CardControlRow>
           ) : (

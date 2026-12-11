@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import {
   createFileRoute,
   type RegisteredRouter,
@@ -21,6 +22,7 @@ import {
   shipmentStockFilter,
 } from '@/features/orders/lib/shipment-entry';
 import { deploymentTimeZoneOptions } from '@/features/reference-data/api/queries';
+import { physicalInventoryHistoryOptions } from '@/features/stock-events/api/physical-inventory-queries';
 import { facilityGrants, programGrants } from '@/lib/permissions';
 import { RIGHTS } from '@/lib/rights';
 import { assertSessionScope, getSessionScope } from '@/lib/session-scope';
@@ -84,11 +86,27 @@ export const Route = createFileRoute('/(protected)/_protected/orders/fulfillment
 });
 function ShipmentPage() {
   const { order, access, canViewCce } = Route.useLoaderData();
+  const history = useQuery({
+    ...physicalInventoryHistoryOptions({
+      facilityId: order.supplyingFacility.id,
+      programId: order.program.id,
+    }),
+    enabled: access.canEdit,
+    retry: false,
+  });
   const navigate = useNavigate();
   const state = useLocation({ select: (location) => location.state });
   return (
     <ShipmentScreen
       orderId={order.id}
+      inventory={{
+        history: history.data,
+        pending: history.isPending,
+        error: history.error,
+        retry: () => {
+          void history.refetch();
+        },
+      }}
       access={access}
       onReturn={() =>
         navigate<RegisteredRouter, string, string>(

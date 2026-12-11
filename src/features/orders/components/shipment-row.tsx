@@ -2,19 +2,21 @@ import { useStore } from '@tanstack/react-form';
 import { type ReactNode, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatDateValue } from '@/components/form/date-value';
-import { ORDER_NUMBER_MESSAGES } from '@/features/orders/lib/order-numbers';
 import { type ShipmentForm, shipmentFieldKey } from '@/features/orders/lib/shipment-form';
 import {
   type ShipmentGroup,
   type ShipmentLine,
   validateShipmentFill,
 } from '@/features/orders/lib/shipment-lines';
-import { groupQuantities, lineQuantities } from '@/features/orders/lib/shipment-quantities';
+import {
+  groupQuantities,
+  lineQuantities,
+  shipmentFillPacks,
+} from '@/features/orders/lib/shipment-quantities';
 import type { Order } from '@/features/orders/lib/types';
 import type { QuantityUnit } from '@/lib/quantity';
 import { TOUR_ANCHORS } from '@/lib/tour-anchors';
 import { vvmStages } from '@/lib/vvm';
-import { toWholeNumber, wholeNumberError } from '@/lib/whole-number';
 
 export const SHIPMENT_COLUMNS = [
   'product-code',
@@ -68,9 +70,6 @@ export function shipmentDisplayRows(groups: ShipmentGroup[]): ShipmentDisplayRow
     return rows;
   });
 }
-function numericFill(text: string) {
-  return wholeNumberError(text, ORDER_NUMBER_MESSAGES) ? 0 : toWholeNumber(text);
-}
 export function useShipmentRow(props: ShipmentGridProps, row: ShipmentDisplayRow) {
   const { t, i18n } = useTranslation();
   const selected = useStore(props.form.store, (state) =>
@@ -94,7 +93,12 @@ export function useShipmentRow(props: ShipmentGridProps, row: ShipmentDisplayRow
         row.ordered ?? 0,
         row.group.lines.map((item) => ({
           stockOnHand: item.stockOnHand,
-          fill: numericFill(values[shipmentFieldKey(item.key)]?.fill ?? ''),
+          fill:
+            shipmentFillPacks(
+              values[shipmentFieldKey(item.key)]?.fill ?? '',
+              item.product,
+              props.unit,
+            ) ?? 0,
           netContent: item.product.netContent,
         })),
         row.group.product.netContent,
@@ -103,7 +107,7 @@ export function useShipmentRow(props: ShipmentGridProps, row: ShipmentDisplayRow
     : lineQuantities(
         row.ordered ?? 0,
         line?.stockOnHand ?? 0,
-        numericFill(fill),
+        line ? (shipmentFillPacks(fill, line.product, props.unit) ?? 0) : 0,
         line?.product.netContent,
         props.unit,
       );
@@ -126,14 +130,20 @@ export function useShipmentRow(props: ShipmentGridProps, row: ShipmentDisplayRow
       ? (state.fieldMeta[`lines.${shipmentFieldKey(line.key)}.fill`]?.isBlurred ?? false)
       : false,
   );
-  return { display, fill, touched, error: line ? validateShipmentFill(line, fill) : null };
+  return {
+    display,
+    fill,
+    touched,
+    error: line ? validateShipmentFill(line, fill, props.unit) : null,
+  };
 }
 export function ShipmentFill({
   form,
   line,
   disabled,
   attempted,
-}: Pick<ShipmentGridProps, 'form' | 'disabled' | 'attempted'> & { line: ShipmentLine }) {
+  unit,
+}: Pick<ShipmentGridProps, 'form' | 'disabled' | 'attempted' | 'unit'> & { line: ShipmentLine }) {
   const { t } = useTranslation();
   const name = `lines.${shipmentFieldKey(line.key)}.fill` as const;
   const touched = useStore(form.store, (state) => state.fieldMeta[name]?.isBlurred ?? false);
@@ -142,7 +152,7 @@ export function ShipmentFill({
     form.store,
     (state) => state.values.lines[shipmentFieldKey(line.key)]?.fill ?? '',
   );
-  const issue = validateShipmentFill(line, value);
+  const issue = validateShipmentFill(line, value, unit);
   useEffect(() => {
     if (show)
       form.setFieldMeta(name, (meta) => ({
@@ -156,18 +166,19 @@ export function ShipmentFill({
         name={name}
         validators={{
           onChange: ({ value }) => {
-            const error = validateShipmentFill(line, value);
+            const error = validateShipmentFill(line, value, unit);
             return show && error ? error : undefined;
           },
           onBlur: ({ value }) => {
-            const error = validateShipmentFill(line, value);
+            const error = validateShipmentFill(line, value, unit);
             return error ?? undefined;
           },
         }}
       >
         {(field) => (
           <field.NumberField
-            label={t('orders.shipment.fill-label', {
+            label={t('selv.shipment.fill-label', {
+              unit: t(unit === 'PACKS' ? 'quantity-unit.packs' : 'quantity-unit.doses'),
               product: line.product.fullProductName ?? line.product.id,
               lot: line.lot?.lotCode ?? t('orders.shipment.no-lot'),
             })}

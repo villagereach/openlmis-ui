@@ -113,6 +113,7 @@ function fixture(status: string, edit = false, onReturn = vi.fn()) {
     <StrictMode>
       <ShipmentScreen
         orderId={order.id}
+        inventory={{ history: [], pending: false, error: null, retry: vi.fn() }}
         cceStatus="Unknown"
         access={{ canEdit: edit, canCancel: false, canPrint: false }}
         onReturn={onReturn}
@@ -320,7 +321,7 @@ it('keeps a zero-stock lot input visible while its fill is blank or malformed', 
   expect(screen.getByRole('textbox')).toBe(input);
   expect(screen.queryAllByText('NaN')).toHaveLength(0);
   fireEvent.change(input, { target: { value: '0' } });
-  await waitFor(() => expect(screen.queryByRole('textbox')).not.toBeInTheDocument());
+  await waitFor(() => expect(screen.getByRole('textbox')).toHaveValue('0'));
 });
 
 it('blocks allocation until named lots load and exposes a retry on lot lookup failure', async () => {
@@ -491,7 +492,7 @@ it('initializes new lot controls to visible zero after a stock refresh', async (
     screen.getAllByRole('textbox').map((control) => (control as HTMLInputElement).value),
   ).toEqual(['7', '0']);
   await userEvent.setup().click(screen.getByRole('button', { name: 'orders.shipment.confirm' }));
-  const dialog = await screen.findByRole('alertdialog');
+  const dialog = await screen.findByRole('dialog');
   expect(dialog).toHaveTextContent('orders.shipment.confirm-description');
   expect(dialog).not.toHaveTextContent('orders.shipment.invalid-description');
 });

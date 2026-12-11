@@ -162,7 +162,7 @@ export async function deleteShipmentDraft(id: string) {
   await client.delete(`/shipmentDrafts/${id}`);
 }
 export async function confirmShipment(body: ShipmentBody) {
-  return (await client.post<ShipmentRecord>('/shipments', body)).data;
+  return (await client.post<ShipmentRecord>('/extension/shipments/withAdditionalInfo', body)).data;
 }
 export async function cancelOrder(id: string) {
   return (await client.put<Order>(`/orders/${id}/cancel`)).data;

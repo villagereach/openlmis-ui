@@ -74,7 +74,6 @@ it('groups filling products by id, retains subgroup lots and leaves single trade
   const group = shipmentGroups(orders, lines)[0];
   expect(group.kind).toBe('product');
   expect(group.children.map((child) => [child.kind, child.noStock, child.lines.length])).toEqual([
-    ['subgroup', true, 2],
     ['single', false, 1],
   ]);
 });
