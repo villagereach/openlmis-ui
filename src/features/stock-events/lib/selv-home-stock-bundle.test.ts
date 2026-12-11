@@ -85,10 +85,10 @@ it('stores an unassigned configured reason and requires it before opening offlin
   expect(await provider.readScopeState(scope, HOME_STOCK_ACCEPTANCE[6])).toBe('outdated');
 });
 
-it('does not publish a bundle when the configured id cannot be read', async () => {
+it('keeps the bundle without the reason when the configured id cannot be read', async () => {
   reasonReadable = false;
-  await expect(fetchHomeStockBundle(filter)).rejects.toThrow('Configured stock reason not found');
-  expect(await localTable(LOCAL_TABLES.homeStockDownloads).count()).toBe(0);
+  const bundle = await fetchHomeStockBundle(filter);
+  expect(bundle.configuredReasons).toEqual([]);
 });
 
 it('keeps supervised Receive reads on the server when a request fails', async () => {

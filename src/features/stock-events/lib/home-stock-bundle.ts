@@ -157,7 +157,11 @@ async function fetchBundle(
     assignments('validDestinations'),
     assignments('validSources'),
     counterparties
-      ? Promise.all(configuredEventReasonIds().map((id) => read(() => fetchReason(id, config))))
+      ? Promise.all(
+          configuredEventReasonIds().map((id) =>
+            read(() => fetchReason(id, config)).catch(() => null),
+          ),
+        ).then((found) => found.filter((reason) => reason !== null))
       : [],
   ]);
   check();

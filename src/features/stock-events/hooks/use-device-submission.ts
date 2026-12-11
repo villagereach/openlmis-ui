@@ -115,7 +115,7 @@ export function useDeviceSubmission({
           delivery,
         };
       }
-      if (!isOnline()) throw new LocalDataUnavailableError();
+      if (!homePair && !isOnline()) throw new LocalDataUnavailableError();
       return { eventId: await submitStockEvent(body), synced: true, delivery: undefined };
     },
     retry: false,
