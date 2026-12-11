@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { ClipboardListIcon, RefrigeratorIcon, ShieldAlertIcon } from 'lucide-react';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { ListError } from '@/components/app-shell/list-error';
@@ -45,6 +45,7 @@ import {
   InventoryResultsSkeleton,
 } from '@/features/cce-inventory/components/inventory-results';
 import { InventoryToolbar } from '@/features/cce-inventory/components/inventory-toolbar';
+import { SelvInventoryDeleteDialog } from '@/features/cce-inventory/components/selv-inventory-delete-dialog';
 import { editableGrants, transferableGrants } from '@/features/cce-inventory/lib/grants';
 import {
   CLOSED_INVENTORY_DIALOGS,
@@ -494,7 +495,9 @@ function InventoryList({
   onSearchChange,
 }: InventoryListProps) {
   const { t } = useTranslation();
-  const { openDialog } = useSearchNavigation<InventorySearch>(CLOSED_INVENTORY_DIALOGS);
+  const { openDialog, closeDialog } =
+    useSearchNavigation<InventorySearch>(CLOSED_INVENTORY_DIALOGS);
+  const focusAfterDelete = useRef<HTMLHeadingElement>(null);
   const query = toInventoryQuery(search, selection);
   const exporting = useSessionMutation({
     mutationFn: () => exportInventoryItems(selection.facilityId, selection.programId),
@@ -508,7 +511,14 @@ function InventoryList({
 
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="font-semibold text-base">
+      <SelvInventoryDeleteDialog
+        target={search.deleteItem}
+        selection={selection}
+        canEdit={canEdit}
+        onClose={closeDialog}
+        focusAfterDelete={focusAfterDelete}
+      />
+      <h2 ref={focusAfterDelete} tabIndex={-1} className="font-semibold text-base">
         {t('cce-inventory.applied', { facility: label(facility), program: label(program) })}
       </h2>
       <InventoryToolbar
@@ -532,6 +542,7 @@ function InventoryList({
         )}
         pendingFallback={
           <InventoryResultsSkeleton
+            canEdit={canEdit}
             cards={columnView.cards}
             columns={columnView.visibility}
             search={search}

@@ -1,4 +1,5 @@
 export const RIGHTS = {
+  exchangeRateManage: 'EXCHANGE_RATE_MANAGE',
   reportCategoriesManage: 'REPORT_CATEGORIES_MANAGE',
   manageBuq: 'MANAGE_BUQ',
   reportsManage: 'REPORTS_MANAGE',

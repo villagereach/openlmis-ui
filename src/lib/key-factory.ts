@@ -12,6 +12,7 @@ export const queryKeys = {
   buq: createQueryKeys('buq'),
   catalogItems: createQueryKeys('catalogItems'),
   dashboardReports: createQueryKeys('dashboardReports'),
+  exchangeRates: createQueryKeys('exchangeRates'),
   facilities: createQueryKeys('facilities'),
   facilityOperators: createQueryKeys('facilityOperators'),
   facilityTypeApprovedProducts: createQueryKeys('facilityTypeApprovedProducts'),

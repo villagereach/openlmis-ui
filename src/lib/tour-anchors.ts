@@ -2,6 +2,7 @@ import type { LiveNavParent } from '@/lib/types';
 
 /** `data-tour` values that onboarding tours point at; screens set them and hold no tour logic. */
 export const TOUR_ANCHORS = {
+  exchangeRateCurrent: 'exchange-rate-current',
   requisitionsPicker: 'requisitions-picker',
   requisitionsResults: 'requisitions-results',
   requisitionHeader: 'requisition-header',

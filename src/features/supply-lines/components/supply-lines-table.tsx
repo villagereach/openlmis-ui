@@ -2,7 +2,7 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { type ColumnVisibilityState, createColumnHelper, useTable } from '@tanstack/react-table';
 import type { TFunction } from 'i18next';
-import { EyeIcon, RouteIcon, SearchXIcon } from 'lucide-react';
+import { EyeIcon, PencilIcon, RouteIcon, SearchXIcon, Trash2Icon } from 'lucide-react';
 import { useDeferredValue, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -29,7 +29,7 @@ import {
 } from '@/features/supply-lines/lib/search';
 import type { SupplyLine } from '@/features/supply-lines/lib/types';
 import { usePagedTableSearch } from '@/hooks/use-page-start';
-import { markDialogOpened } from '@/hooks/use-search-navigation';
+import { markDialogOpened, useSearchNavigation } from '@/hooks/use-search-navigation';
 import { tableValue } from '@/lib/empty-value';
 import { type SearchChange, toPaginationState } from '@/lib/table-search';
 
@@ -91,6 +91,11 @@ function SupplyLineActions({
   listSearch: SupplyLinesSearch;
 }) {
   const { t } = useTranslation();
+  const { openDialog } = useSearchNavigation<SupplyLinesSearch>({
+    supplyLine: undefined,
+    editSupplyLine: undefined,
+    deleteSupplyLine: undefined,
+  });
   const label = t('supply-lines.actions-for', {
     supplier: node.supplyingFacility?.name ?? '',
     node: node.supervisoryNode?.code ?? '',
@@ -101,6 +106,19 @@ function SupplyLineActions({
     <RowActions
       label={label}
       actions={[
+        {
+          id: 'edit',
+          icon: <PencilIcon />,
+          label: t('supply-lines.edit'),
+          onSelect: () => openDialog({ editSupplyLine: node.id }),
+        },
+        {
+          id: 'delete',
+          icon: <Trash2Icon />,
+          destructive: true,
+          label: t('selv-admin.delete'),
+          onSelect: () => openDialog({ deleteSupplyLine: node.id }),
+        },
         {
           id: 'view',
           icon: <EyeIcon />,
@@ -181,7 +199,14 @@ export function SupplyLinesTableSkeleton({
   });
   const rowCount = toPaginationState(search).pageSize;
   if (cards) {
-    return <TableCardsSkeleton rowCount={rowCount} table={table} title="supplyingFacility.name" />;
+    return (
+      <TableCardsSkeleton
+        actions={1}
+        rowCount={rowCount}
+        table={table}
+        title="supplyingFacility.name"
+      />
+    );
   }
   return <DataTableSkeleton layout="auto" rowCount={rowCount} table={table} />;
 }

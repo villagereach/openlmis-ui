@@ -22,6 +22,7 @@ import { Route as protectedProtectedSettingsRouteImport } from './routes/(protec
 import { Route as protectedProtectedAdministrationDataExportRouteImport } from './routes/(protected)/_protected.administration.data-export'
 import { Route as protectedProtectedAdministrationDataImportRouteImport } from './routes/(protected)/_protected.administration.data-import'
 import { Route as protectedProtectedAdministrationEquipmentCatalogRouteImport } from './routes/(protected)/_protected.administration.equipment-catalog'
+import { Route as protectedProtectedAdministrationExchangeRatesRouteImport } from './routes/(protected)/_protected.administration.exchange-rates'
 import { Route as protectedProtectedAdministrationFacilitiesRouteImport } from './routes/(protected)/_protected.administration.facilities'
 import { Route as protectedProtectedAdministrationFacilityTypesRouteImport } from './routes/(protected)/_protected.administration.facility-types'
 import { Route as protectedProtectedAdministrationGeographicZonesRouteImport } from './routes/(protected)/_protected.administration.geographic-zones'
@@ -184,6 +185,12 @@ const protectedProtectedAdministrationEquipmentCatalogRoute =
   protectedProtectedAdministrationEquipmentCatalogRouteImport.update({
     id: '/administration/equipment-catalog',
     path: '/administration/equipment-catalog',
+    getParentRoute: () => protectedProtectedRoute,
+  } as any)
+const protectedProtectedAdministrationExchangeRatesRoute =
+  protectedProtectedAdministrationExchangeRatesRouteImport.update({
+    id: '/administration/exchange-rates',
+    path: '/administration/exchange-rates',
     getParentRoute: () => protectedProtectedRoute,
   } as any)
 const protectedProtectedAdministrationFacilitiesRoute =
@@ -762,6 +769,7 @@ export interface FileRoutesByFullPath {
   '/administration/data-export': typeof protectedProtectedAdministrationDataExportRoute
   '/administration/data-import': typeof protectedProtectedAdministrationDataImportRoute
   '/administration/equipment-catalog': typeof protectedProtectedAdministrationEquipmentCatalogRoute
+  '/administration/exchange-rates': typeof protectedProtectedAdministrationExchangeRatesRoute
   '/administration/facilities': typeof protectedProtectedAdministrationFacilitiesRoute
   '/administration/facility-types': typeof protectedProtectedAdministrationFacilityTypesRoute
   '/administration/geographic-zones': typeof protectedProtectedAdministrationGeographicZonesRoute
@@ -866,6 +874,7 @@ export interface FileRoutesByTo {
   '/administration/data-export': typeof protectedProtectedAdministrationDataExportRoute
   '/administration/data-import': typeof protectedProtectedAdministrationDataImportRoute
   '/administration/equipment-catalog': typeof protectedProtectedAdministrationEquipmentCatalogRoute
+  '/administration/exchange-rates': typeof protectedProtectedAdministrationExchangeRatesRoute
   '/administration/facilities': typeof protectedProtectedAdministrationFacilitiesRoute
   '/administration/facility-types': typeof protectedProtectedAdministrationFacilityTypesRoute
   '/administration/geographic-zones': typeof protectedProtectedAdministrationGeographicZonesRoute
@@ -973,6 +982,7 @@ export interface FileRoutesById {
   '/(protected)/_protected/administration/data-export': typeof protectedProtectedAdministrationDataExportRoute
   '/(protected)/_protected/administration/data-import': typeof protectedProtectedAdministrationDataImportRoute
   '/(protected)/_protected/administration/equipment-catalog': typeof protectedProtectedAdministrationEquipmentCatalogRoute
+  '/(protected)/_protected/administration/exchange-rates': typeof protectedProtectedAdministrationExchangeRatesRoute
   '/(protected)/_protected/administration/facilities': typeof protectedProtectedAdministrationFacilitiesRoute
   '/(protected)/_protected/administration/facility-types': typeof protectedProtectedAdministrationFacilityTypesRoute
   '/(protected)/_protected/administration/geographic-zones': typeof protectedProtectedAdministrationGeographicZonesRoute
@@ -1081,6 +1091,7 @@ export interface FileRouteTypes {
     | '/administration/data-export'
     | '/administration/data-import'
     | '/administration/equipment-catalog'
+    | '/administration/exchange-rates'
     | '/administration/facilities'
     | '/administration/facility-types'
     | '/administration/geographic-zones'
@@ -1185,6 +1196,7 @@ export interface FileRouteTypes {
     | '/administration/data-export'
     | '/administration/data-import'
     | '/administration/equipment-catalog'
+    | '/administration/exchange-rates'
     | '/administration/facilities'
     | '/administration/facility-types'
     | '/administration/geographic-zones'
@@ -1291,6 +1303,7 @@ export interface FileRouteTypes {
     | '/(protected)/_protected/administration/data-export'
     | '/(protected)/_protected/administration/data-import'
     | '/(protected)/_protected/administration/equipment-catalog'
+    | '/(protected)/_protected/administration/exchange-rates'
     | '/(protected)/_protected/administration/facilities'
     | '/(protected)/_protected/administration/facility-types'
     | '/(protected)/_protected/administration/geographic-zones'
@@ -1484,6 +1497,13 @@ declare module '@tanstack/react-router' {
       path: '/administration/equipment-catalog'
       fullPath: '/administration/equipment-catalog'
       preLoaderRoute: typeof protectedProtectedAdministrationEquipmentCatalogRouteImport
+      parentRoute: typeof protectedProtectedRoute
+    }
+    '/(protected)/_protected/administration/exchange-rates': {
+      id: '/(protected)/_protected/administration/exchange-rates'
+      path: '/administration/exchange-rates'
+      fullPath: '/administration/exchange-rates'
+      preLoaderRoute: typeof protectedProtectedAdministrationExchangeRatesRouteImport
       parentRoute: typeof protectedProtectedRoute
     }
     '/(protected)/_protected/administration/facilities': {
@@ -2207,6 +2227,7 @@ interface protectedProtectedRouteChildren {
   protectedProtectedAdministrationDataExportRoute: typeof protectedProtectedAdministrationDataExportRoute
   protectedProtectedAdministrationDataImportRoute: typeof protectedProtectedAdministrationDataImportRoute
   protectedProtectedAdministrationEquipmentCatalogRoute: typeof protectedProtectedAdministrationEquipmentCatalogRoute
+  protectedProtectedAdministrationExchangeRatesRoute: typeof protectedProtectedAdministrationExchangeRatesRoute
   protectedProtectedAdministrationFacilitiesRoute: typeof protectedProtectedAdministrationFacilitiesRoute
   protectedProtectedAdministrationFacilityTypesRoute: typeof protectedProtectedAdministrationFacilityTypesRoute
   protectedProtectedAdministrationGeographicZonesRoute: typeof protectedProtectedAdministrationGeographicZonesRoute
@@ -2302,6 +2323,8 @@ const protectedProtectedRouteChildren: protectedProtectedRouteChildren = {
     protectedProtectedAdministrationDataImportRoute,
   protectedProtectedAdministrationEquipmentCatalogRoute:
     protectedProtectedAdministrationEquipmentCatalogRoute,
+  protectedProtectedAdministrationExchangeRatesRoute:
+    protectedProtectedAdministrationExchangeRatesRoute,
   protectedProtectedAdministrationFacilitiesRoute:
     protectedProtectedAdministrationFacilitiesRoute,
   protectedProtectedAdministrationFacilityTypesRoute:
