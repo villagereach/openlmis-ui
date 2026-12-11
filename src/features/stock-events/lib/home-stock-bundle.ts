@@ -20,6 +20,7 @@ import {
 import { downloadReader } from '@/features/stock-events/lib/download-read';
 import { configuredEventReasonIds } from '@/features/stock-events/lib/selv-event-policy';
 import { LOCAL_TABLES } from '@/integrations/local-db';
+import { isNotFound } from '@/lib/http';
 import { LocalDataUnavailableError, onlineOrDevice } from '@/lib/local-data';
 import { requireOwnedRecord } from '@/lib/local-records';
 import { randomId } from '@/lib/random-id';
@@ -159,7 +160,10 @@ async function fetchBundle(
     counterparties
       ? Promise.all(
           configuredEventReasonIds().map((id) =>
-            read(() => fetchReason(id, config)).catch(() => null),
+            read(() => fetchReason(id, config)).catch((error) => {
+              if (isNotFound(error)) return null;
+              throw error;
+            }),
           ),
         ).then((found) => found.filter((reason) => reason !== null))
       : [],

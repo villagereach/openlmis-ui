@@ -31,45 +31,47 @@ function SummaryAccess() {
   );
 }
 afterEach(cleanup);
-it.each([true, false])(
-  'opens the summary menu for a supervisory approver: %s',
-  async (supervisory) => {
-    useLoginData.setState({ referenceDataUserId: 'u' });
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false, staleTime: Infinity } },
-    });
-    queryClient.setQueryData(
-      permissionsOptions('u').queryKey,
-      parsePermissions(['REQUISITION_VIEW']),
-    );
-    queryClient.setQueryData(userRecordOptions('u').queryKey, {
-      id: 'u',
-      username: 'user',
-      firstName: 'User',
-      lastName: 'Name',
-      active: true,
-      roleAssignments: [
-        { roleId: 'approver', programId: 'p', ...(supervisory && { supervisoryNodeId: 'node' }) },
-      ],
-    });
-    queryClient.setQueryData(rolesOptions().queryKey, [
-      {
-        id: 'approver',
-        name: 'Approver',
-        rights: [{ id: 'approve', name: 'REQUISITION_APPROVE', type: 'SUPERVISION' }],
-      },
-    ]);
-    renderPage(<SummaryAccess />, {
-      queryClient,
-      routeStaticData: {
-        '/requisitions/batch-approval-list': { rights: ['REQUISITION_APPROVE'] },
-        '/requisitions/approve': { rights: ['REQUISITION_APPROVE'] },
-      },
-    });
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      supervisory ? 'Available' : 'Hidden',
-    );
-    expect(screen.getByTestId('core-approve')).toHaveTextContent('Hidden');
-    queryClient.clear();
-  },
-);
+it.each([
+  [true, true],
+  [true, false],
+  [false, true],
+  [false, false],
+])('requires approval permission %s and a supervisory node %s', async (permission, supervisory) => {
+  useLoginData.setState({ referenceDataUserId: 'u' });
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+  });
+  queryClient.setQueryData(
+    permissionsOptions('u').queryKey,
+    parsePermissions(['REQUISITION_VIEW', ...(permission ? ['REQUISITION_APPROVE'] : [])]),
+  );
+  queryClient.setQueryData(userRecordOptions('u').queryKey, {
+    id: 'u',
+    username: 'user',
+    firstName: 'User',
+    lastName: 'Name',
+    active: true,
+    roleAssignments: [
+      { roleId: 'approver', programId: 'p', ...(supervisory && { supervisoryNodeId: 'node' }) },
+    ],
+  });
+  queryClient.setQueryData(rolesOptions().queryKey, [
+    {
+      id: 'approver',
+      name: 'Approver',
+      rights: [{ id: 'approve', name: 'REQUISITION_APPROVE', type: 'SUPERVISION' }],
+    },
+  ]);
+  renderPage(<SummaryAccess />, {
+    queryClient,
+    routeStaticData: {
+      '/requisitions/batch-approval-list': { rights: ['REQUISITION_APPROVE'] },
+      '/requisitions/approve': { rights: ['REQUISITION_APPROVE'] },
+    },
+  });
+  expect(await screen.findByRole('status')).toHaveTextContent(
+    permission && supervisory ? 'Available' : 'Hidden',
+  );
+  expect(screen.getByTestId('core-approve')).toHaveTextContent(permission ? 'Available' : 'Hidden');
+  queryClient.clear();
+});

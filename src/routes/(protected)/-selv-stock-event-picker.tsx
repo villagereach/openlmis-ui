@@ -34,15 +34,18 @@ import {
   receiveCatalogDataset,
 } from '@/features/stock-events/lib/event-kinds';
 import {
-  HOME_STOCK_ACCEPTANCE,
   homeStockProvider,
+  selvHomeStockAcceptance,
 } from '@/features/stock-events/lib/home-stock-provider';
 import { programReadiness } from '@/features/stock-events/lib/program-readiness';
 import {
   acceptsReceiveCatalog,
   receiveCatalogProvider,
 } from '@/features/stock-events/lib/receive-catalog-provider';
-import { isHomeEventPair } from '@/features/stock-events/lib/selv-event-policy';
+import {
+  configuredEventReasonId,
+  isHomeEventPair,
+} from '@/features/stock-events/lib/selv-event-policy';
 import { useDownloadedScopes } from '@/hooks/use-downloaded-scopes';
 import { facilityProgramOptions, recordLabel } from '@/lib/facility-program-selection';
 import { useOnline } from '@/lib/online';
@@ -202,9 +205,15 @@ function EventPairSelector({
   const provider = useMemo(() => homeStockProvider(), []);
   const catalogProvider = useMemo(() => receiveCatalogProvider(), []);
   const homeStock = homeStockDataset(config);
+  const minimumFormat = homeStock?.minimumFormat ?? 4;
+  const reasonId = configuredEventReasonId(kind);
+  const acceptsHomeStock = useMemo(
+    () => selvHomeStockAcceptance(minimumFormat, reasonId),
+    [minimumFormat, reasonId],
+  );
   const downloaded = useDownloadedScopes(provider, scopes, {
     enabled: !online && !!homeStock,
-    accepts: HOME_STOCK_ACCEPTANCE[homeStock?.minimumFormat ?? 4],
+    accepts: acceptsHomeStock,
   });
   const catalog = useDownloadedScopes(catalogProvider, scopes, {
     enabled: !online && receiveCatalogDataset(config),

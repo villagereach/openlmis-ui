@@ -119,7 +119,16 @@ export async function approveSelvSummary(queryClient: QueryClient, requested: re
   try {
     for (let start = 0; start < ids.length; start += 100) {
       const chunk = ids.slice(start, start + 100);
-      const baseline = await fetchBatchRequisitions(chunk);
+      let baseline: Awaited<ReturnType<typeof fetchBatchRequisitions>>;
+      try {
+        baseline = await fetchBatchRequisitions(chunk);
+      } catch (error) {
+        assertSessionScope(scope);
+        if (error instanceof SessionEndedError) throw error;
+        reportApiError(error);
+        for (const id of chunk) failed.set(id, 'requisitions.batch.save-failed');
+        continue;
+      }
       assertSessionScope(scope);
       const records = new Map(baseline.requisitionDtos?.map((record) => [record.id, record]));
       const reconciled = chunk.filter((id) => {

@@ -5,6 +5,7 @@ import { RIGHTS } from '@/features/auth/lib/rights';
 import { router } from '@/integrations/tanstack-router';
 import { isNavParent, LIVE_NAV_GROUPS } from '@/lib/config';
 import { routeRights } from '@/lib/route-rights';
+import { SELV_BATCH_NAV_RIGHT } from '@/lib/selv-batch-nav';
 import type { LiveNavGroup } from '@/lib/types';
 
 const openRoutes = new Set([
@@ -89,7 +90,7 @@ it('filters the real menu and account links for no rights, some rights and all r
   ]);
   expect(canOpen('/settings', some, rightsFor)).toBe(false);
 
-  const all = new Set(Object.values(RIGHTS));
+  const all = new Set([...Object.values(RIGHTS), SELV_BATCH_NAV_RIGHT]);
   expect(visible(all)).toEqual(links(LIVE_NAV_GROUPS).map((link) => link.to));
   expect(canOpen('/settings', all, rightsFor)).toBe(true);
 });

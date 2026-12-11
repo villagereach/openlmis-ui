@@ -40,7 +40,8 @@ export function canOpen(
   offline = false,
 ) {
   if (to === '/home' || to === '/profile') return true;
-  if (to === SELV_BATCH_NAV_PATH && rights?.has(SELV_BATCH_NAV_RIGHT)) return true;
+  if (to === SELV_BATCH_NAV_PATH)
+    return Boolean(rights?.has(SELV_BATCH_NAV_RIGHT) && rights.has(RIGHTS.requisitionApprove));
   if (to === '/offline-events' && (hasDeviceEvents || offline)) return true;
   return Boolean(to && rightsFor(to)?.some((name) => rights?.has(name)));
 }
@@ -76,7 +77,7 @@ function useSignedInRights(includeApproval = false) {
     userId &&
       rights &&
       (!rights.has(RIGHTS.requisitionView) ||
-        (includeApproval && !rights.has(RIGHTS.requisitionApprove))),
+        (includeApproval && rights.has(RIGHTS.requisitionApprove))),
   );
   const user = useQuery({
     ...userRecordOptions(userId ?? '', { connectionStatus: false }),
@@ -134,7 +135,7 @@ export function useNavGroups() {
 /** Whether the signed-in user may open a nav page, e.g. before linking to it in a breadcrumb. */
 export function useCanOpen() {
   const rightsFor = useRouteRightsLookup();
-  const rights = useSignedInRights();
+  const rights = useSignedInRights(true);
   const { hasDeviceEvents } = useDeviceWork();
   const online = useOnline();
   return (to: LiveNavLink['to']) =>

@@ -6,7 +6,6 @@ import {
   type HomeStockFormat,
   type HomeStockScope,
 } from '@/features/stock-events/lib/home-stock-bundle';
-import { configuredEventReasonIds } from '@/features/stock-events/lib/selv-event-policy';
 import { LOCAL_TABLES } from '@/integrations/local-db';
 import {
   type DownloadAcceptance,
@@ -25,12 +24,7 @@ const acceptsMinimum =
     HOME_STOCK_FORMATS.includes(record.formatVersion) &&
     record.formatVersion >= minimum &&
     (minimum < 5 || (Array.isArray(record.summaries) && Array.isArray(record.products))) &&
-    (minimum < 6 ||
-      (Array.isArray(record.destinations) &&
-        Array.isArray(record.sources) &&
-        configuredEventReasonIds().every((id) =>
-          record.configuredReasons?.some((reason) => reason.id === id),
-        )));
+    (minimum < 6 || (Array.isArray(record.destinations) && Array.isArray(record.sources)));
 
 export const HOME_STOCK_ACCEPTANCE: Record<
   HomeStockFormat,
@@ -40,6 +34,15 @@ export const HOME_STOCK_ACCEPTANCE: Record<
   5: acceptsMinimum(5),
   6: acceptsMinimum(6),
 };
+
+export function selvHomeStockAcceptance(
+  minimum: HomeStockFormat,
+  reasonId: string | undefined,
+): DownloadAcceptance<HomeStockBundle, HomeStockScope> {
+  return (record, access, scope) =>
+    HOME_STOCK_ACCEPTANCE[minimum](record, access, scope) &&
+    (!reasonId || !!record.configuredReasons?.some((reason) => reason.id === reasonId));
+}
 
 export function homeStockProvider(fetch = fetchHomeStockBundle) {
   return defineDownloadProvider<DownloadScope & HomeStockScope, HomeStockBundle>({

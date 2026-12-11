@@ -7,6 +7,7 @@ import { confirmBatchApproval } from '@/features/requisitions/lib/offline-copies
 import type { SelvRequisitionSummary } from '@/features/requisitions/lib/selv-batch-summary';
 import { client } from '@/integrations/axios';
 import { queryKeys } from '@/lib/key-factory';
+import { SessionEndedError } from '@/lib/session-scope';
 
 const security = vi.hoisted(() => ({ secure: false }));
 vi.mock('@/lib/secure-context', () => ({
@@ -163,3 +164,29 @@ it.each(['APPROVED', 'IN_APPROVAL'])(
     expect(post).toHaveBeenCalledTimes(1);
   },
 );
+
+it('keeps confirmed approvals when the next chunk baseline cannot be read', async () => {
+  const ids = Array.from({ length: 101 }, (_, index) => `r${index}`);
+  vi.spyOn(client, 'get')
+    .mockResolvedValueOnce({ data: { requisitionDtos: ids.slice(0, 100).map(record) } })
+    .mockRejectedValueOnce(new AxiosError('Baseline unavailable'));
+  const post = vi.spyOn(client, 'post').mockResolvedValue({
+    data: { requisitionDtos: ids.slice(0, 100).map(record) },
+  });
+  const result = await approveSelvSummary(new QueryClient(), ids);
+  expect(result.succeeded).toEqual(ids.slice(0, 100));
+  expect([...result.failed]).toEqual([['r100', 'requisitions.batch.save-failed']]);
+  expect(post).toHaveBeenCalledTimes(1);
+});
+
+it.each(['ended', 'changed'])('aborts a baseline read when the session is %s', async (failure) => {
+  vi.spyOn(client, 'get').mockImplementation(async () => {
+    if (failure === 'changed') useLoginData.setState({ referenceDataUserId: 'other' });
+    throw failure === 'ended' ? new SessionEndedError() : new Error('Read failed');
+  });
+  const post = vi.spyOn(client, 'post');
+  await expect(approveSelvSummary(new QueryClient(), ['r'])).rejects.toBeInstanceOf(
+    SessionEndedError,
+  );
+  expect(post).not.toHaveBeenCalled();
+});

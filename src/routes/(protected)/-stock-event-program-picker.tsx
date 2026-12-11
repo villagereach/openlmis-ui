@@ -37,8 +37,8 @@ import {
   receiveCatalogDataset,
 } from '@/features/stock-events/lib/event-kinds';
 import {
-  HOME_STOCK_ACCEPTANCE,
   homeStockProvider,
+  selvHomeStockAcceptance,
 } from '@/features/stock-events/lib/home-stock-provider';
 import {
   type ProgramReadiness,
@@ -48,6 +48,7 @@ import {
   acceptsReceiveCatalog,
   receiveCatalogProvider,
 } from '@/features/stock-events/lib/receive-catalog-provider';
+import { configuredEventReasonId } from '@/features/stock-events/lib/selv-event-policy';
 import { useDownloadedScopes } from '@/hooks/use-downloaded-scopes';
 import { type NamedRecord, recordLabel } from '@/lib/facility-program-selection';
 import { useOnline } from '@/lib/online';
@@ -281,9 +282,15 @@ function ProgramsTable({
   );
   const datasets = EVENT_KINDS[kind].download;
   const homeStock = homeStockDataset(EVENT_KINDS[kind]);
+  const minimumFormat = homeStock?.minimumFormat ?? 4;
+  const reasonId = configuredEventReasonId(kind);
+  const acceptsHomeStock = useMemo(
+    () => selvHomeStockAcceptance(minimumFormat, reasonId),
+    [minimumFormat, reasonId],
+  );
   const downloaded = useDownloadedScopes(provider, scopes, {
     enabled: !online && !!homeStock,
-    accepts: HOME_STOCK_ACCEPTANCE[homeStock?.minimumFormat ?? 4],
+    accepts: acceptsHomeStock,
   });
   const catalog = useDownloadedScopes(catalogProvider, scopes, {
     enabled: !online && receiveCatalogDataset(EVENT_KINDS[kind]),
