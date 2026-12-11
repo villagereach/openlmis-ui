@@ -12,6 +12,7 @@ import {
   type ComponentProps,
   type ReactNode,
   useCallback,
+  useDeferredValue,
   useEffect,
   useMemo,
   useRef,
@@ -440,7 +441,7 @@ type LiveRequisitionProps = {
 };
 
 function LiveRequisitionHeader({ record, form }: LiveRequisitionProps) {
-  const draft = useStore(form.store, (state) => state.values.draft);
+  const draft = useDeferredValue(useStore(form.store, (state) => state.values.draft));
   return <RequisitionHeader record={applyRequisitionDraft(record, draft)} />;
 }
 
