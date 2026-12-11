@@ -5,6 +5,7 @@ import {
   useLocation,
   useNavigate,
 } from '@tanstack/react-router';
+import { useCallback } from 'react';
 import { requireRouteRights } from '@/features/auth/lib/access';
 import { facilityCceOptions } from '@/features/cce-inventory/api/queries';
 import { FacilityCceStatus } from '@/features/cce-inventory/components/facility-cce-status';
@@ -94,6 +95,10 @@ function ShipmentPage() {
     enabled: access.canEdit,
     retry: false,
   });
+  const { refetch } = history;
+  const refetchHistory = useCallback(() => {
+    void refetch();
+  }, [refetch]);
   const navigate = useNavigate();
   const state = useLocation({ select: (location) => location.state });
   return (
@@ -101,11 +106,9 @@ function ShipmentPage() {
       orderId={order.id}
       inventory={{
         history: history.data,
-        pending: history.isPending,
+        pending: history.isPending || history.isFetching,
         error: history.error,
-        retry: () => {
-          void history.refetch();
-        },
+        retry: refetchHistory,
       }}
       access={access}
       onReturn={() =>

@@ -51,8 +51,9 @@ it('blocks confirmation on history failure and offers a retry', async () => {
   );
   expect(await screen.findByText('selv.shipment.history-error')).toBeVisible();
   expect(screen.getByRole('button', { name: 'orders.shipment.confirm' })).toBeDisabled();
-  await userEvent.setup().click(screen.getByRole('button', { name: 'Try Again' }));
   expect(retry).toHaveBeenCalledOnce();
+  await userEvent.setup().click(screen.getByRole('button', { name: 'Try Again' }));
+  expect(retry).toHaveBeenCalledTimes(2);
 });
 it('treats a forbidden inventory history as no count and still permits confirmation', async () => {
   renderPage(

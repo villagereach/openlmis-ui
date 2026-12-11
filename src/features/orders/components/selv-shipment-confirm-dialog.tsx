@@ -1,6 +1,7 @@
 import { revalidateLogic } from '@tanstack/react-form';
 import { isAxiosError } from 'axios';
 import type { ParseKeys } from 'i18next';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LoadError } from '@/components/app-shell/load-error';
 import { toDateValue } from '@/components/form/date-value';
@@ -40,6 +41,10 @@ export function SelvShipmentConfirmDialog({
   onConfirm: (value: ShipmentConfirmation) => void;
 }) {
   const { t } = useTranslation();
+  const refresh = inventory.retry;
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
   const today = toDateValue(new Date());
   const forbidden = isAxiosError(inventory.error) && inventory.error.response?.status === 403;
   const minimum = shipmentMinimumDate(forbidden ? [] : (inventory.history ?? []));
