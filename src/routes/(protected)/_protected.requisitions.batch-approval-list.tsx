@@ -1,15 +1,23 @@
 import { useStore } from '@tanstack/react-form';
-import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
-import { createFileRoute, Link } from '@tanstack/react-router';
+import { useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
+import { createFileRoute, type ErrorComponentProps, Link } from '@tanstack/react-router';
 import { ClipboardCheckIcon, SearchIcon } from 'lucide-react';
 import { type CSSProperties, Fragment, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { ErrorFallback } from '@/components/app-shell/error-fallback';
+import { ListError } from '@/components/app-shell/list-error';
 import { QueryBoundary } from '@/components/app-shell/query-boundary';
-import { DataTableEmpty, DataTableHeaderLabel } from '@/components/data-table/data-table';
+import {
+  DataTableCard,
+  DataTableEmpty,
+  DataTableHeaderLabel,
+} from '@/components/data-table/data-table';
+import { toDateValue } from '@/components/form/date-value';
 import { useAppForm } from '@/components/form/form';
-import { SelectorFrame } from '@/components/pickers/facility-program-selector/facility-program-selector';
+import {
+  SelectorFrame,
+  SelectorSkeletonField,
+} from '@/components/pickers/facility-program-selector/facility-program-selector';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -34,7 +42,8 @@ import {
 } from '@/components/workspace/workspace';
 import { requireRouteRights } from '@/features/auth/lib/access';
 import { processingPeriodsOptions } from '@/features/reference-data/api/queries';
-import { approveSelvSummary, selvSummaryOptions } from '@/features/requisitions/api/selv-batch-api';
+import { selvSummaryOptions } from '@/features/requisitions/api/queries';
+import { approveSelvSummary } from '@/features/requisitions/api/selv-batch-api';
 import { SelvSummaryCards } from '@/features/requisitions/components/selv-summary-cards';
 import { batchReason, batchReasonText } from '@/features/requisitions/lib/batch-reason';
 import { selvBatchSearchSchema, summaryIds } from '@/features/requisitions/lib/selv-batch-summary';
@@ -54,8 +63,7 @@ export const Route = createFileRoute('/(protected)/_protected/requisitions/batch
   loader: async ({ route, context: { queryClient }, deps }) => {
     await requireRouteRights(queryClient, route);
     const access = await selvBatchAccess(queryClient, deps.program);
-    const today = new Date();
-    const endDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    const endDate = toDateValue(new Date());
     queryClient.prefetchQuery(processingPeriodsOptions({ endDate }));
     if (deps.program && deps.processingPeriod)
       queryClient.prefetchQuery(selvSummaryOptions(deps.program, deps.processingPeriod));
@@ -83,19 +91,15 @@ function BatchApprovalPage() {
         <WorkspaceContent>
           <div className="flex flex-col gap-4">
             <QueryBoundary
-              errorComponent={ErrorFallback}
+              errorComponent={SummaryError}
               resetKey={endDate}
-              pendingFallback={
-                <div className="h-9">
-                  <Skeleton />
-                </div>
-              }
+              pendingFallback={<SummaryPickerSkeleton />}
             >
               <SummaryPicker key={JSON.stringify(search)} programs={programs} endDate={endDate} />
             </QueryBoundary>
             {search.program && search.processingPeriod ? (
               <QueryBoundary
-                errorComponent={ErrorFallback}
+                errorComponent={SummaryError}
                 resetKey={JSON.stringify(search)}
                 pendingFallback={
                   <div className="h-40">
@@ -110,25 +114,53 @@ function BatchApprovalPage() {
                 />
               </QueryBoundary>
             ) : (
-              <p>{t('selv.batch.choose')}</p>
+              <DataTableCard>
+                <DataTableEmpty
+                  icon={<ClipboardCheckIcon />}
+                  title={t('requisitions.view.search-pending-title')}
+                  description={t('selv.batch.choose')}
+                />
+              </DataTableCard>
             )}
           </div>
         </WorkspaceContent>
       </Workspace>
       {search.program && search.processingPeriod && (
-        <QueryBoundary
-          errorComponent={() => null}
-          resetKey={JSON.stringify(search)}
-          pendingFallback={null}
-        >
-          <ApproveAllFooter
-            program={search.program}
-            period={search.processingPeriod}
-            approval={approval}
-          />
-        </QueryBoundary>
+        <ApproveAllFooter
+          program={search.program}
+          period={search.processingPeriod}
+          approval={approval}
+        />
       )}
     </>
+  );
+}
+function SummaryError({ error, reset }: ErrorComponentProps) {
+  const { t } = useTranslation();
+  return (
+    <ListError
+      error={error}
+      reset={reset}
+      title={t('requisitions.view.error-title')}
+      description={t('requisitions.view.error-description')}
+    />
+  );
+}
+function SummaryPickerSkeleton() {
+  const { t } = useTranslation();
+  return (
+    <div aria-busy>
+      <SelectorFrame
+        search={
+          <div className="h-9 w-full @3xl/main:w-24">
+            <Skeleton fill />
+          </div>
+        }
+      >
+        <SelectorSkeletonField label={t('requisitions.filters.program')} required={false} />
+        <SelectorSkeletonField label={t('selv.filters.processing-period')} required={false} />
+      </SelectorFrame>
+    </div>
   );
 }
 type SummaryApproval = ReturnType<typeof useSummaryApproval>;
@@ -180,7 +212,8 @@ function ApproveAllFooter({
   approval: SummaryApproval;
 }) {
   const { t } = useTranslation();
-  const { data } = useSuspenseQuery(selvSummaryOptions(program, period));
+  const { data } = useQuery(selvSummaryOptions(program, period));
+  if (!data) return null;
   const ids = summaryIds(data.summary);
   return (
     <WorkspaceFooter width="wide">

@@ -1,7 +1,6 @@
 import { revalidateLogic } from '@tanstack/react-form';
+import { useQuery } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
-import type { ParseKeys } from 'i18next';
-import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LoadError } from '@/components/app-shell/load-error';
 import { toDateValue } from '@/components/form/date-value';
@@ -18,16 +17,17 @@ import {
   FormDialogTitle,
 } from '@/components/form-dialog/form-dialog';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
+import { FieldGroup } from '@/components/ui/field';
 import {
   emptyShipmentTransport,
+  SHIPMENT_MINIMUM_DATE,
   type ShipmentConfirmation,
   type ShipmentInventory,
   shipmentConfirmationSchema,
   shipmentMinimumDate,
   shipmentTransportFields,
 } from '@/features/orders/lib/selv-shipment';
+import { useOpening } from '@/hooks/use-opening';
 
 export function SelvShipmentConfirmDialog({
   pending,
@@ -41,15 +41,17 @@ export function SelvShipmentConfirmDialog({
   onConfirm: (value: ShipmentConfirmation) => void;
 }) {
   const { t } = useTranslation();
-  const refresh = inventory.retry;
-  useEffect(() => {
-    refresh();
-  }, [refresh]);
+  const opening = useOpening();
+  const history = useQuery({
+    ...inventory,
+    queryKey: [...inventory.queryKey, 'confirmation', opening],
+    retry: false,
+  });
   const today = toDateValue(new Date());
-  const forbidden = isAxiosError(inventory.error) && inventory.error.response?.status === 403;
-  const minimum = shipmentMinimumDate(forbidden ? [] : (inventory.history ?? []));
-  const error = inventory.error && !forbidden ? inventory.error : null;
-  const blocked = pending || inventory.pending || !!error;
+  const forbidden = isAxiosError(history.error) && history.error.response?.status === 403;
+  const minimum = shipmentMinimumDate(forbidden ? [] : (history.data ?? []));
+  const error = history.error && !forbidden ? history.error : null;
+  const blocked = pending || history.isPending || history.isFetching || !!error;
   const form = useAppForm({
     defaultValues: { shipmentDate: today, ...emptyShipmentTransport },
     validationLogic: revalidateLogic({ mode: 'submit', modeAfterSubmission: 'change' }),
@@ -79,11 +81,13 @@ export function SelvShipmentConfirmDialog({
           {error ? (
             <LoadError
               error={error}
-              reset={inventory.retry}
+              reset={() => {
+                void history.refetch();
+              }}
               title={t('selv.shipment.history-error')}
               description={t('error.description')}
             />
-          ) : !inventory.pending && minimum === '1900-02-01' ? (
+          ) : !(history.isPending || history.isFetching) && minimum === SHIPMENT_MINIMUM_DATE ? (
             <Alert variant="warning">
               <AlertDescription>{t('selv.shipment.no-inventory')}</AlertDescription>
             </Alert>
@@ -101,40 +105,28 @@ export function SelvShipmentConfirmDialog({
               )}
             </form.AppField>
             {shipmentTransportFields.map((name) => (
-              <form.AppField key={name} name={name}>
-                {(field) => {
-                  const count = name === 'volumesCount' || name === 'icePacksCount';
-                  const errors = field.state.meta.errors.flatMap((issue) =>
-                    typeof issue === 'object' && issue ? [t(issue.message as ParseKeys)] : [],
-                  );
-                  return (
-                    <Field data-invalid={errors.length > 0}>
-                      <FieldLabel htmlFor={name}>{t(`selv.shipment.${name}`)}</FieldLabel>
-                      <Input
-                        id={name}
-                        name={name}
-                        dir={count || name === 'truckRegistration' ? 'ltr' : 'auto'}
-                        inputMode={count ? 'numeric' : undefined}
-                        maxLength={count ? 9 : 255}
-                        value={field.state.value}
-                        disabled={blocked}
-                        aria-invalid={errors.length > 0}
-                        aria-describedby={errors.length ? `${name}-error` : undefined}
-                        onBlur={field.handleBlur}
-                        onChange={(event) =>
-                          field.handleChange(
-                            name === 'truckRegistration'
-                              ? event.target.value.toUpperCase()
-                              : event.target.value,
-                          )
-                        }
-                      />
-                      {errors.length > 0 && (
-                        <FieldError id={`${name}-error`}>{errors.join(' ')}</FieldError>
-                      )}
-                    </Field>
-                  );
+              <form.AppField
+                key={name}
+                name={name}
+                listeners={{
+                  onChange: ({ value, fieldApi }) => {
+                    if (name === 'truckRegistration' && value !== value.toUpperCase())
+                      fieldApi.handleChange(value.toUpperCase());
+                  },
                 }}
+              >
+                {(field) =>
+                  name === 'volumesCount' || name === 'icePacksCount' ? (
+                    <field.NumberField label={t(`selv.shipment.${name}`)} disabled={blocked} />
+                  ) : (
+                    <field.TextField
+                      label={t(`selv.shipment.${name}`)}
+                      maxLength={255}
+                      dir={name === 'truckRegistration' ? 'ltr' : 'auto'}
+                      disabled={blocked}
+                    />
+                  )
+                }
               </form.AppField>
             ))}
           </FieldGroup>

@@ -374,7 +374,15 @@ function DhisTable({
         table={table}
         title="name"
         rowCount={pageSize}
-        actions={level === 'servers' ? 3 : level === 'datasets' ? 4 : 1}
+        actions={
+          level === 'servers'
+            ? 3
+            : level === 'datasets'
+              ? permissions.rights.has(RIGHTS.manageDhis2Periods)
+                ? 4
+                : 3
+              : 1
+        }
       />
     ) : (
       <DataTableSkeleton table={table} rowCount={pageSize} />

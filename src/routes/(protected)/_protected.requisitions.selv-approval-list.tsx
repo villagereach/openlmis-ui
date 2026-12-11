@@ -1,4 +1,4 @@
-import { queryOptions, useSuspenseQuery } from '@tanstack/react-query';
+import { useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { ClipboardCheckIcon } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
@@ -10,7 +10,6 @@ import {
   SelectionBarLabel,
 } from '@/components/data-table/data-table-selection';
 import { DataTableViewOptions } from '@/components/data-table/data-table-view-options';
-import { InvalidSubmitDialog } from '@/components/display/invalid-submit-dialog';
 import { Button } from '@/components/ui/button';
 import {
   Workspace,
@@ -23,7 +22,7 @@ import {
   WorkspaceTitle,
 } from '@/components/workspace/workspace';
 import { requireRouteRights } from '@/features/auth/lib/access';
-import { fetchSelvDistrict, fetchSelvSummary } from '@/features/requisitions/api/selv-batch-api';
+import { districtOptions } from '@/features/requisitions/api/queries';
 import {
   APPROVAL_HIDEABLE_COLUMNS,
   ApprovalTableSkeleton,
@@ -31,7 +30,6 @@ import {
 } from '@/features/requisitions/components/approval-table';
 import {
   type ApprovalSelection,
-  approvalProgramsMixed,
   approvalSelectedIds,
 } from '@/features/requisitions/lib/approval-search';
 import { returnState } from '@/features/requisitions/lib/requisition-return';
@@ -41,31 +39,11 @@ import {
 } from '@/features/requisitions/lib/selv-batch-summary';
 import { useCardView } from '@/hooks/use-card-view';
 import { useSearchNavigation } from '@/hooks/use-search-navigation';
-import { queryKeys } from '@/lib/key-factory';
 import { RIGHTS } from '@/lib/rights';
 import { getSessionScope } from '@/lib/session-scope';
 import { searchSort, toPaginationState } from '@/lib/table-search';
 import { selvBatchAccess } from '@/routes/-selv-batch-access';
 
-const districtOptions = (search: SelvDistrictSearch, nodes: readonly string[]) =>
-  queryOptions({
-    queryKey: [
-      ...queryKeys.requisitions.all,
-      'approval',
-      'selv',
-      search.program,
-      search.processingPeriod,
-      search.district,
-      nodes,
-    ],
-    queryFn: async () => {
-      if (!search.program || !search.processingPeriod || !search.district)
-        return { content: [], totalElements: 0, totalPages: 0 };
-      const summary = await fetchSelvSummary(search.program, search.processingPeriod);
-      const content = await fetchSelvDistrict(summary, search.district, nodes);
-      return { content, totalElements: content.length, totalPages: 1 };
-    },
-  });
 export const Route = createFileRoute('/(protected)/_protected/requisitions/selv-approval-list')({
   staticData: { rights: [RIGHTS.requisitionApprove], crumbKey: 'selv.batch.district' },
   validateSearch: selvDistrictSearchSchema,
@@ -172,7 +150,6 @@ function DistrictResults({
   const { t } = useTranslation();
   const { data: result } = useSuspenseQuery(districtOptions(search, nodes));
   const [picked, setPicked] = useState<ApprovalSelection>(new Map());
-  const [mixed, setMixed] = useState(false);
   const navigate = useNavigate();
   const sorted = useMemo(
     () =>
@@ -193,15 +170,11 @@ function DistrictResults({
   }, [pageIndex, maxPage, props.onSearchChange]);
   const returnTo = { to: '/requisitions/selv-approval-list' as const, search };
   const openSelected = () => {
-    if (approvalProgramsMixed([...picked.values()])) {
-      setMixed(true);
-      return;
-    }
     void navigate({
       to: '/requisitions/approve/batch',
       search: {
         ids: approvalSelectedIds(picked).join(','),
-        program: [...picked.values()][0]?.programId,
+        program: search.program,
       },
       state: {
         ...returnState(returnTo),
@@ -239,13 +212,6 @@ function DistrictResults({
           />
         </Button>
       </DataTableSelectionBar>
-      <InvalidSubmitDialog
-        open={mixed}
-        onOpenChange={setMixed}
-        title={t('requisitions.approve.select-mixed-title')}
-        description={t('requisitions.approve.select-mixed-description')}
-        closeLabel={t('dialog.close')}
-      />
     </>
   );
 }

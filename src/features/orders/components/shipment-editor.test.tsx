@@ -113,7 +113,7 @@ function fixture(status: string, edit = false, onReturn = vi.fn()) {
     <StrictMode>
       <ShipmentScreen
         orderId={order.id}
-        inventory={{ history: [], pending: false, error: null, retry: vi.fn() }}
+        inventory={{ queryKey: ['history'], queryFn: async () => [] }}
         cceStatus="Unknown"
         access={{ canEdit: edit, canCancel: false, canPrint: false }}
         onReturn={onReturn}

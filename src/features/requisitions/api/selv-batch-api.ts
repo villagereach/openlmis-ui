@@ -1,6 +1,5 @@
-import { type QueryClient, queryOptions } from '@tanstack/react-query';
+import type { QueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
-import { fetchOrderablesByIdentities } from '@/features/reference-data/api/api';
 import { approveBatchRequisitions, fetchBatchRequisitions } from '@/features/requisitions/api/api';
 import { removeApprovedFromLists } from '@/features/requisitions/lib/approval-cache';
 import { parseBatchResult } from '@/features/requisitions/lib/batch';
@@ -9,11 +8,7 @@ import {
   writeBatchSessionMarker,
 } from '@/features/requisitions/lib/batch-session-markers';
 import { beginCopy, confirmBatchApproval } from '@/features/requisitions/lib/offline-copies';
-import {
-  type SelvRequisitionSummary,
-  summarizeDistricts,
-  summaryIdentities,
-} from '@/features/requisitions/lib/selv-batch-summary';
+import type { SelvRequisitionSummary } from '@/features/requisitions/lib/selv-batch-summary';
 import type { ApprovalListRow } from '@/features/requisitions/lib/types';
 import { client } from '@/integrations/axios';
 import i18n from '@/integrations/i18n';
@@ -37,15 +32,6 @@ export async function fetchSelvSummary(programId: string, processingPeriodId: st
   });
   return data;
 }
-export const selvSummaryOptions = (program: string, period: string) =>
-  queryOptions({
-    queryKey: [...queryKeys.requisitions.all, 'selv-summary', program, period],
-    queryFn: async () => {
-      const summary = await fetchSelvSummary(program, period);
-      const products = await fetchOrderablesByIdentities(summaryIdentities(summary));
-      return { summary, ...summarizeDistricts(summary, products) };
-    },
-  });
 export async function fetchSelvDistrict(
   summary: SelvRequisitionSummary,
   district: string,
@@ -86,6 +72,14 @@ export async function fetchSelvDistrict(
   );
   return [...new Map(pages.flat().map((row) => [row.id, row])).values()];
 }
+type BatchRecord = NonNullable<
+  Awaited<ReturnType<typeof fetchBatchRequisitions>>['requisitionDtos']
+>[number];
+const confirmsApproval = (record: BatchRecord | undefined, modifiedDate?: string) =>
+  !!record &&
+  (['APPROVED', 'RELEASED', 'RELEASED_WITHOUT_ORDER'].includes(record.status) ||
+    (record.status === 'IN_APPROVAL' && record.modifiedDate !== modifiedDate));
+
 export async function approveSelvSummary(queryClient: QueryClient, requested: readonly string[]) {
   requireOnline();
   const scope = getSessionScope();
@@ -95,21 +89,54 @@ export async function approveSelvSummary(queryClient: QueryClient, requested: re
   const succeeded: string[] = [];
   let copyFailure = false;
   const failed = new Map<string, string>();
+  const confirm = async (
+    confirmed: string[],
+    leases: Awaited<ReturnType<typeof beginCopy>>[],
+    latest?: Awaited<ReturnType<typeof fetchBatchRequisitions>>,
+  ) => {
+    succeeded.push(...confirmed);
+    removeApprovedFromLists(queryClient, confirmed);
+    for (const id of confirmed) {
+      failed.delete(id);
+      writeBatchSessionMarker(user, id);
+    }
+    if (!leases.length || !confirmed.length) return;
+    try {
+      const refreshed = latest ?? (await fetchBatchRequisitions(confirmed));
+      assertSessionScope(scope);
+      for (const id of confirmed) {
+        const record = refreshed.requisitionDtos?.find((item) => item.id === id);
+        const lease = leases.find((item) => item.id === id);
+        if (!record || !lease) throw new Error('Missing confirmed approval');
+        await confirmBatchApproval(lease, record);
+      }
+    } catch (error) {
+      assertSessionScope(scope);
+      reportApiError(error);
+      copyFailure = true;
+    }
+  };
   try {
     for (let start = 0; start < ids.length; start += 100) {
       const chunk = ids.slice(start, start + 100);
       const baseline = await fetchBatchRequisitions(chunk);
       assertSessionScope(scope);
       const records = new Map(baseline.requisitionDtos?.map((record) => [record.id, record]));
+      const reconciled = chunk.filter((id) => {
+        const marker = readBatchSessionMarker(user, id);
+        return marker && confirmsApproval(records.get(id), marker.baselineModifiedDate);
+      });
+      if (reconciled.length)
+        await confirm(
+          reconciled,
+          isSecureOrigin ? await Promise.all(reconciled.map(beginCopy)) : [],
+          baseline,
+        );
       const retryable = chunk.filter((id) => {
+        if (reconciled.includes(id)) return false;
         const marker = readBatchSessionMarker(user, id);
         const record = records.get(id);
-        if (
-          marker &&
-          (!record ||
-            record.modifiedDate !== marker.baselineModifiedDate ||
-            record.status !== marker.baselineStatus)
-        ) {
+        if (marker) {
           failed.set(id, 'requisitions.batch.possibly-approved');
           return false;
         }
@@ -137,8 +164,7 @@ export async function approveSelvSummary(queryClient: QueryClient, requested: re
         const response = await approveBatchRequisitions(retryable);
         assertSessionScope(scope);
         const result = parseBatchResult(response, retryable);
-        succeeded.push(...result.succeeded);
-        removeApprovedFromLists(queryClient, result.succeeded);
+        await confirm(result.succeeded, leases);
         for (const [id, reason] of result.failed)
           failed.set(id, reason || 'requisitions.batch.missing');
         const resolved = new Set([
@@ -146,28 +172,12 @@ export async function approveSelvSummary(queryClient: QueryClient, requested: re
           ...(response.requisitionErrors ?? []).map((error) => error.requisitionId),
         ]);
         for (const id of resolved) writeBatchSessionMarker(user, id);
-        if (leases.length && result.succeeded.length) {
-          try {
-            const latest = await fetchBatchRequisitions(result.succeeded);
-            assertSessionScope(scope);
-            for (const id of result.succeeded) {
-              const record = latest.requisitionDtos?.find((item) => item.id === id);
-              const lease = leases.find((item) => item.id === id);
-              if (!record || !lease) throw new Error('Missing confirmed approval');
-              await confirmBatchApproval(lease, record);
-            }
-          } catch (error) {
-            assertSessionScope(scope);
-            reportApiError(error);
-            copyFailure = true;
-          }
-        }
       } catch (error) {
         assertSessionScope(scope);
         reportApiError(error);
         const uncertain = !isAxiosError(error) || !error.response || error.response.status >= 500;
         const reason = uncertain
-          ? 'requisitions.batch.uncertain'
+          ? 'requisitions.batch.possibly-approved'
           : apiErrorText(error, 'error.description', i18n.t, { write: true });
         for (const id of retryable) {
           if (reason !== null) failed.set(id, reason);
@@ -175,7 +185,15 @@ export async function approveSelvSummary(queryClient: QueryClient, requested: re
         }
         if (uncertain) {
           try {
-            await fetchBatchRequisitions(retryable);
+            const latest = await fetchBatchRequisitions(retryable);
+            assertSessionScope(scope);
+            const confirmed = retryable.filter((id) =>
+              confirmsApproval(
+                latest.requisitionDtos?.find((record) => record.id === id),
+                records.get(id)?.modifiedDate,
+              ),
+            );
+            await confirm(confirmed, leases, latest);
           } catch (refreshError) {
             assertSessionScope(scope);
             reportApiError(refreshError);

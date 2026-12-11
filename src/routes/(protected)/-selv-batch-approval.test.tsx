@@ -49,6 +49,9 @@ vi.mock('@/features/requisitions/api/selv-batch-api', async (original) => ({
   })),
   fetchSelvSummary: vi.fn(async () => summary),
   fetchSelvDistrict: vi.fn(),
+}));
+vi.mock('@/features/requisitions/api/queries', async (original) => ({
+  ...(await original<typeof import('@/features/requisitions/api/queries')>()),
   selvSummaryOptions: (p: string, periodId: string) => ({
     queryKey: ['summary', p, periodId],
     queryFn: async () => ({

@@ -76,10 +76,13 @@ it('refetches uncertain chunks and refuses to repeat an approval whose baseline 
   const post = vi.spyOn(client, 'post').mockRejectedValue(new AxiosError('Lost response'));
   const queries = new QueryClient();
   const first = await approveSelvSummary(queries, ['r']);
-  expect(first.failed.get('r')).toBe('requisitions.batch.uncertain');
+  expect(first.failed.get('r')).toBe('requisitions.batch.possibly-approved');
   expect(get).toHaveBeenCalledTimes(2);
+  const unchanged = await approveSelvSummary(queries, ['r']);
+  expect(unchanged.failed.get('r')).toBe('requisitions.batch.possibly-approved');
+  expect(post).toHaveBeenCalledTimes(1);
   get.mockResolvedValue({
-    data: { requisitionDtos: [{ ...record('r'), modifiedDate: 'after', status: 'IN_APPROVAL' }] },
+    data: { requisitionDtos: [{ ...record('r'), modifiedDate: 'after', status: 'AUTHORIZED' }] },
   });
   const second = await approveSelvSummary(queries, ['r']);
   expect(second.failed.get('r')).toBe('requisitions.batch.possibly-approved');
@@ -139,3 +142,24 @@ it('refreshes simple approval acknowledgements before updating device copies', a
   expect(confirmBatchApproval).toHaveBeenCalledWith({ id: 'r', generation: 1 }, latest);
   expect(result.copyFailure).toBe(false);
 });
+
+it.each(['APPROVED', 'IN_APPROVAL'])(
+  'reconciles a lost approval response with status %s as success and removes its cached row',
+  async (status) => {
+    security.secure = true;
+    const latest = { ...record('r'), status, modifiedDate: 'after' };
+    vi.spyOn(client, 'get')
+      .mockResolvedValueOnce({ data: { requisitionDtos: [record('r')] } })
+      .mockResolvedValueOnce({ data: { requisitionDtos: [latest] } });
+    const post = vi.spyOn(client, 'post').mockRejectedValue(new AxiosError('Lost response'));
+    const queries = new QueryClient();
+    const key = [...queryKeys.requisitions.all, 'approval', 'list'];
+    queries.setQueryData(key, { content: [{ id: 'r' }], totalElements: 1 });
+    const result = await approveSelvSummary(queries, ['r']);
+    expect(result.succeeded).toEqual(['r']);
+    expect(result.failed.size).toBe(0);
+    expect(queries.getQueryData(key)).toMatchObject({ content: [], totalElements: 0 });
+    expect(confirmBatchApproval).toHaveBeenCalledWith({ id: 'r', generation: 1 }, latest);
+    expect(post).toHaveBeenCalledTimes(1);
+  },
+);

@@ -17,6 +17,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { useSessionMutation } from '@/hooks/use-session-mutation';
 import { apiErrorText } from '@/lib/api-error';
+import { isNotFound } from '@/lib/http';
 import { reportApiError } from '@/lib/report-error';
 
 export function SelvDeleteDialog({
@@ -44,6 +45,7 @@ export function SelvDeleteDialog({
     mutationFn: remove,
     onError: (error) => {
       reportApiError(error);
+      if (isNotFound(error)) void cache.invalidateQueries({ queryKey });
       const description = apiErrorText(error, 'error.description', t, { write: true });
       if (description !== null) toast.error(t('selv-admin.delete-error'), { description });
       close();

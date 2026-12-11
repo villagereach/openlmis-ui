@@ -104,7 +104,7 @@ function setup(fill = 0) {
       orderId={order.id}
       cceStatus="Unknown"
       access={{ canEdit: true, canCancel: false, canPrint: false }}
-      inventory={{ history: [], pending: false, error: null, retry: vi.fn() }}
+      inventory={{ queryKey: ['history'], queryFn: async () => [] }}
       onReturn={vi.fn()}
     />,
     { queryClient: client },

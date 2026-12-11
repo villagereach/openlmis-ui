@@ -70,12 +70,12 @@ import {
   PhysicalInventoryPendingBody,
 } from '@/features/stock-events/components/physical-inventory-pending';
 import { ScanUnavailable } from '@/features/stock-events/components/scan-status';
-import { useSelvInventorySelection } from '@/features/stock-events/components/use-selv-inventory-selection';
 import { usePhysicalInventoryAutosave } from '@/features/stock-events/hooks/use-physical-inventory-autosave';
 import {
   type PhysicalInventoryForm,
   usePhysicalInventoryForm,
 } from '@/features/stock-events/hooks/use-physical-inventory-form';
+import { useSelvInventorySelection } from '@/features/stock-events/hooks/use-selv-inventory-selection';
 import { useDeviceSaveFailureAnnouncement } from '@/features/stock-events/lib/device-save-announcement';
 import { inventoryLineError } from '@/features/stock-events/lib/physical-inventory-form';
 import { inventoryFormats } from '@/features/stock-events/lib/physical-inventory-format';

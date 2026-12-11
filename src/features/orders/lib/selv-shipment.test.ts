@@ -84,3 +84,14 @@ it('validates stock against rounded packs and rejects missing pack size in dose 
     validateShipmentFill({ ...line, product: { ...line.product, netContent: 0 } }, '1', 'DOSES'),
   ).toBe('orders.shipment.invalid-pack-size');
 });
+
+it('validates Arabic counts and sends Latin digit extras', () => {
+  const value = { ...details, volumesCount: '١٢', icePacksCount: '۰' };
+  expect(shipmentConfirmationSchema('2026-02-01', '2026-03-01').safeParse(value).success).toBe(
+    true,
+  );
+  expect(shipmentConfirmBody({ id: 'd', order: { id: 'o' } }, [], value).extraData).toMatchObject({
+    volumesCount: '12',
+    icePacksCount: '0',
+  });
+});

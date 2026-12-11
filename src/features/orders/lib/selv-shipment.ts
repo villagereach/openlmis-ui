@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { dateValue } from '@/lib/date-value';
+import { wholeNumberText } from '@/lib/whole-number';
 
 export type ShipmentInventoryHistory = readonly {
   isDraft: boolean;
@@ -7,18 +8,17 @@ export type ShipmentInventoryHistory = readonly {
   occurredDate?: string | null;
 }[];
 export type ShipmentInventory = {
-  history?: ShipmentInventoryHistory;
-  pending: boolean;
-  error: unknown;
-  retry: () => void;
+  queryKey: readonly unknown[];
+  queryFn: () => Promise<ShipmentInventoryHistory>;
 };
+export const SHIPMENT_MINIMUM_DATE = '1900-02-01';
 export const shipmentMinimumDate = (history: ShipmentInventoryHistory) =>
   history.reduce(
     (latest, item) =>
       !item.isDraft && !item.isStarter && item.occurredDate && item.occurredDate > latest
         ? item.occurredDate
         : latest,
-    '1900-02-01',
+    SHIPMENT_MINIMUM_DATE,
   );
 export const hasShipmentFill = (lines: readonly { fill: number | null }[]) =>
   lines.some((line) => (line.fill ?? 0) > 0);
@@ -39,7 +39,10 @@ export const emptyShipmentTransport = {
   securitySeal: '',
 };
 export const shipmentConfirmationSchema = (minimum: string, today: string) => {
-  const count = z.string().regex(/^\d{0,9}$/, 'selv.shipment.count-invalid');
+  const count = wholeNumberText(
+    { invalid: 'selv.shipment.count-invalid', tooLarge: 'selv.shipment.count-invalid' },
+    { optional: true, max: 999_999_999 },
+  ).refine((value) => value.length <= 9, 'selv.shipment.count-invalid');
   const text = z.string().max(255, 'selv.shipment.text-too-long');
   return z.object({
     shipmentDate: dateValue({ required: 'stock-events.required' }).pipe(

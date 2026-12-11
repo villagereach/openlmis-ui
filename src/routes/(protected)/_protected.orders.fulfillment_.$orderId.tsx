@@ -1,11 +1,9 @@
-import { useQuery } from '@tanstack/react-query';
 import {
   createFileRoute,
   type RegisteredRouter,
   useLocation,
   useNavigate,
 } from '@tanstack/react-router';
-import { useCallback } from 'react';
 import { requireRouteRights } from '@/features/auth/lib/access';
 import { facilityCceOptions } from '@/features/cce-inventory/api/queries';
 import { FacilityCceStatus } from '@/features/cce-inventory/components/facility-cce-status';
@@ -23,6 +21,7 @@ import {
   shipmentStockFilter,
 } from '@/features/orders/lib/shipment-entry';
 import { deploymentTimeZoneOptions } from '@/features/reference-data/api/queries';
+import { fetchPhysicalInventoryHistory } from '@/features/stock-events/api/physical-inventory-api';
 import { physicalInventoryHistoryOptions } from '@/features/stock-events/api/physical-inventory-queries';
 import { facilityGrants, programGrants } from '@/lib/permissions';
 import { RIGHTS } from '@/lib/rights';
@@ -87,28 +86,21 @@ export const Route = createFileRoute('/(protected)/_protected/orders/fulfillment
 });
 function ShipmentPage() {
   const { order, access, canViewCce } = Route.useLoaderData();
-  const history = useQuery({
-    ...physicalInventoryHistoryOptions({
-      facilityId: order.supplyingFacility.id,
-      programId: order.program.id,
-    }),
-    enabled: access.canEdit,
-    retry: false,
-  });
-  const { refetch } = history;
-  const refetchHistory = useCallback(() => {
-    void refetch();
-  }, [refetch]);
   const navigate = useNavigate();
   const state = useLocation({ select: (location) => location.state });
   return (
     <ShipmentScreen
       orderId={order.id}
       inventory={{
-        history: history.data,
-        pending: history.isPending || history.isFetching,
-        error: history.error,
-        retry: refetchHistory,
+        queryKey: physicalInventoryHistoryOptions({
+          facilityId: order.supplyingFacility.id,
+          programId: order.program.id,
+        }).queryKey,
+        queryFn: () =>
+          fetchPhysicalInventoryHistory({
+            facilityId: order.supplyingFacility.id,
+            programId: order.program.id,
+          }),
       }}
       access={access}
       onReturn={() =>

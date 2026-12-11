@@ -1,7 +1,7 @@
 import { render, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it } from 'vitest';
-import { useSelvInventorySelection } from '@/features/stock-events/components/use-selv-inventory-selection';
+import { useSelvInventorySelection } from '@/features/stock-events/hooks/use-selv-inventory-selection';
 import type { InventoryLine } from '@/features/stock-events/lib/physical-inventory-types';
 
 const line = (key: string, name: string) =>
@@ -21,7 +21,7 @@ it('keeps a line ticked on another page in the selection', async () => {
     ({ page }) => useSelvInventorySelection([a, b], page, false),
     { initialProps: { page: [a] } },
   );
-  const { unmount } = render(<>{result.current.gridSelection.cell(a)}</>);
+  const { unmount } = render(result.current.gridSelection.cell(a));
   await userEvent.setup().click(screen.getByRole('checkbox'));
   unmount();
   rerender({ page: [b] });
