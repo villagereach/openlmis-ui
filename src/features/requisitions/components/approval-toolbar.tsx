@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DataTableToolbar } from '@/components/data-table/data-table';
@@ -16,7 +15,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { minimalFacilitiesOptions } from '@/features/reference-data/api/queries';
 import type { ApprovalSearch } from '@/features/requisitions/lib/approval-search';
 import { withPicked } from '@/lib/filter-options';
 import { TOUR_ANCHORS } from '@/lib/tour-anchors';
@@ -24,6 +22,7 @@ import { TOUR_ANCHORS } from '@/lib/tour-anchors';
 export function ApprovalToolbar({
   search,
   programs,
+  facilities,
   onFilterChange,
   newestFirst,
   onOrderChange,
@@ -32,6 +31,7 @@ export function ApprovalToolbar({
 }: {
   search: ApprovalSearch;
   programs?: readonly { id: string; name?: string | null }[];
+  facilities?: readonly { id: string; name?: string | null; code: string }[];
   onFilterChange: (patch: Partial<ApprovalSearch>) => void;
   newestFirst: boolean;
   onOrderChange: (newestFirst: boolean) => void;
@@ -39,7 +39,6 @@ export function ApprovalToolbar({
   disabled?: boolean;
 }) {
   const { t } = useTranslation();
-  const facilities = useQuery(minimalFacilitiesOptions());
   const orders = [
     { value: 'desc', label: t('requisitions.approve.sort-newest') },
     { value: 'asc', label: t('requisitions.approve.sort-oldest') },
@@ -83,7 +82,7 @@ export function ApprovalToolbar({
             value={search.facility ?? ''}
             options={
               withPicked(
-                facilities.data?.map(({ id, name, code }) => ({ value: id, label: name ?? code })),
+                facilities?.map(({ id, name, code }) => ({ value: id, label: name ?? code })),
                 search.facility,
                 t('valid-assignments.unknown'),
               ).options

@@ -33,7 +33,6 @@ export const approvalScope = (search: ApprovalSearch, online = true) =>
     search.program,
     search.facility,
     search.processingPeriod,
-    search.processingScheduleId,
     search.offline || !online || undefined,
     search.sort,
     search.dir,

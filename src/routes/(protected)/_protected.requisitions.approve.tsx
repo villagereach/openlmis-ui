@@ -54,6 +54,7 @@ import {
 } from '@/features/requisitions/lib/approval-search';
 import { prepareRequisitionAccess } from '@/features/requisitions/lib/offline-access';
 import { returnState } from '@/features/requisitions/lib/requisition-return';
+import type { SearchFacility } from '@/features/requisitions/lib/search-facilities';
 import { useCardView } from '@/hooks/use-card-view';
 import { useSearchNavigation } from '@/hooks/use-search-navigation';
 import { useFlag } from '@/lib/feature-flags';
@@ -62,6 +63,7 @@ import { isOnline, useOnline } from '@/lib/online';
 import { RIGHTS } from '@/lib/rights';
 import { getSessionScope } from '@/lib/session-scope';
 import { searchSort } from '@/lib/table-search';
+import { useSearchFacilities } from '@/routes/-requisition-search-facilities';
 
 const NOTHING_PICKED: ApprovalSelection = new Map();
 export const Route = createFileRoute('/(protected)/_protected/requisitions/approve')({
@@ -122,8 +124,12 @@ function ApprovalPrograms({
   children,
 }: {
   userId: string;
-  children: (programs: { id: string; name?: string | null }[]) => ReactNode;
+  children: (
+    programs: { id: string; name?: string | null }[],
+    facilities?: SearchFacility[],
+  ) => ReactNode;
 }) {
+  const facilities = useSearchFacilities(userId);
   const [{ data: user }, { data: roles }, { data: programs }] = useSuspenseQueries({
     queries: [userRecordOptions(userId), rolesOptions(), programsOptions()],
   });
@@ -141,6 +147,7 @@ function ApprovalPrograms({
     programs
       .filter(({ id }) => ids.has(id))
       .toSorted((a, b) => (a.name ?? '').localeCompare(b.name ?? '')),
+    facilities.pending ? undefined : facilities.options,
   );
 }
 function ApprovalPending() {
@@ -198,10 +205,14 @@ function ApprovalLayout({ userId, pending = false }: { userId?: string; pending?
       }}
     />
   );
-  const toolbar = (programs?: { id: string; name?: string | null }[]) => (
+  const toolbar = (
+    programs?: { id: string; name?: string | null }[],
+    facilities?: SearchFacility[],
+  ) => (
     <ApprovalToolbar
       search={search}
       programs={programs}
+      facilities={facilities}
       disabled={pending}
       view={columnsMenu}
       onFilterChange={updateSearch}
