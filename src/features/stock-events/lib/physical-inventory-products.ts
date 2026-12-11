@@ -102,6 +102,6 @@ export function inventoryOptionalColumns(
 ) {
   return {
     showVvm: eligible.some((line) => line.orderable.extraData?.useVVM === 'true'),
-    showActions: lines.some((line) => line.justAdded || canDeactivateInventoryLine(line, true)),
+    showActions: lines.some((line) => line.justAdded),
   };
 }

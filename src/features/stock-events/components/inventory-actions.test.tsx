@@ -47,6 +47,7 @@ vi.mock('@/features/stock-events/api/physical-inventory-api', () => ({
   deletePhysicalInventory: vi.fn(),
   fetchPhysicalInventoryReport: vi.fn(),
   createPhysicalInventoryLot: vi.fn(),
+  fetchExistingInventoryLotCodes: vi.fn().mockResolvedValue([]),
   fetchPhysicalInventoryDraft: vi.fn().mockResolvedValue(null),
   fetchEligibleInventoryProducts: vi.fn().mockResolvedValue([]),
   fetchInventorySummaries: vi.fn().mockResolvedValue([]),

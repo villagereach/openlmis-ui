@@ -5,13 +5,18 @@ import { CircleDashedIcon, CircleXIcon, FilePenLineIcon, WifiOffIcon } from 'luc
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { ListError } from '@/components/app-shell/list-error';
+import { OfflineAlert } from '@/components/app-shell/offline-alert';
 import { StockProgramPicker } from '@/components/pickers/stock-program-picker/stock-program-picker';
 import { ActionTooltip } from '@/components/shared/action-tooltip';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { RIGHTS } from '@/features/auth/lib/rights';
 import { startPhysicalInventory } from '@/features/stock-events/api/physical-inventory-api';
-import { physicalInventoryDraftOptions } from '@/features/stock-events/api/physical-inventory-queries';
+import {
+  physicalInventoryDraftOptions,
+  physicalInventoryHistoryOptions,
+} from '@/features/stock-events/api/physical-inventory-queries';
+import { SelvInventoryHistory } from '@/features/stock-events/components/selv-inventory-history';
 import { useReloadOnConnectivityChange } from '@/hooks/use-reload-on-connectivity-change';
 import { useSessionMutation } from '@/hooks/use-session-mutation';
 import { apiErrorText, isApiTimeout, isSilentApiError } from '@/lib/api-error';
@@ -55,20 +60,26 @@ function PhysicalInventoryPage() {
   const { userId, permissions } = Route.useLoaderData();
   return (
     <StockEventProgramPicker userId={userId} permissions={permissions} copy={copy} right={RIGHT}>
-      {(table) => <ProgramsTable {...table} />}
+      {(table) => <ProgramsTable {...table} userId={userId} />}
     </StockEventProgramPicker>
   );
 }
 
-function ProgramsTable({ programs, hasHomeFacility, facilityId = '' }: ProgramsTableProps) {
+function ProgramsTable({
+  programs,
+  hasHomeFacility,
+  facilityId = '',
+  userId,
+}: ProgramsTableProps & { userId: string }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const online = useOnline();
   const navigate = Route.useNavigate();
   const drafts = useQueries({
-    queries: programs.map((program) =>
-      physicalInventoryDraftOptions({ programId: program.id, facilityId }, online),
-    ),
+    queries: programs.map((program) => ({
+      ...physicalInventoryDraftOptions({ programId: program.id, facilityId }, online),
+      enabled: !online,
+    })),
   });
   const mutation = useSessionMutation({
     retry: false,
@@ -96,6 +107,10 @@ function ProgramsTable({ programs, hasHomeFacility, facilityId = '' }: ProgramsT
       }
     },
     onSuccess: async (draft) => {
+      void queryClient.invalidateQueries({
+        queryKey: physicalInventoryHistoryOptions(draft).queryKey,
+        exact: true,
+      });
       queryClient.setQueryData(
         physicalInventoryDraftOptions({ programId: draft.programId, facilityId }).queryKey,
         draft,
@@ -161,8 +176,27 @@ function ProgramsTable({ programs, hasHomeFacility, facilityId = '' }: ProgramsT
     };
   });
   const failed = drafts.filter((draft) => draft.isError);
+  if (online && hasHomeFacility && programs.length)
+    return (
+      <div data-tour={TOUR_ANCHORS.physicalInventoryPrograms}>
+        <SelvInventoryHistory
+          userId={userId}
+          facilityId={facilityId}
+          programs={programs.map((program) => ({ id: program.id, label: recordLabel(program) }))}
+          pending={mutation.isPending}
+          onStart={(programId) => mutation.mutate(programId)}
+          onContinue={(programId) => {
+            void navigate({
+              to: '/stock-management/physical-inventory/$programId',
+              params: { programId },
+            });
+          }}
+        />
+      </div>
+    );
   return (
     <>
+      {!online && <OfflineAlert>{t('selv.physical-inventory.history-offline')}</OfflineAlert>}
       {failed.length > 0 && (
         <ListError
           title={t('physical-inventory.list-load-error-title')}

@@ -18,11 +18,22 @@ import {
   FormDialogTitle,
 } from '@/components/form-dialog/form-dialog';
 import { ActionTooltip } from '@/components/shared/action-tooltip';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { WorkspaceFooterPortal } from '@/components/workspace/workspace-tabs';
 import {
   createPhysicalInventoryLot,
   deletePhysicalInventory,
+  fetchExistingInventoryLotCodes,
   fetchPhysicalInventoryDraft,
   fetchPhysicalInventoryReport,
   savePhysicalInventory,
@@ -78,6 +89,11 @@ import { reportApiError, reportCaughtError } from '@/lib/report-error';
 import { assertSessionScope, getSessionScope } from '@/lib/session-scope';
 import { TOUR_ANCHORS } from '@/lib/tour-anchors';
 
+class ExistingInventoryLots extends Error {
+  constructor(readonly codes: string[]) {
+    super();
+  }
+}
 class UnknownSubmit extends Error {}
 class InventoryOrphaned extends Error {
   constructor(readonly keptCounts: boolean) {
@@ -132,7 +148,7 @@ type Props = {
   onDeleted: () => void | Promise<void>;
   onSubmitted: () => void | Promise<void>;
 };
-type Attempt = { action: Action; countsOnDevice?: boolean };
+type Attempt = { action: Action; countsOnDevice?: boolean; allowedCodes?: string[] };
 type Failure = { title: string; description: string; offline?: boolean };
 const ACTION_KEYS = {
   save: {
@@ -162,6 +178,9 @@ export function InventoryActions(props: Props) {
   const offlineReason = !online ? t('offline.action-description') : undefined;
   const eligibleOptions = eligibleInventoryProductsOptions(props.draft, props.eligibleUpdatedAfter);
   const eligibleFetching = useIsFetching({ queryKey: eligibleOptions.queryKey, exact: true }) > 0;
+  const [existingLots, setExistingLots] = useState<{ action: Action; codes: string[] } | null>(
+    null,
+  );
   const [dialog, setDialog] = useState<'save' | 'delete' | 'submit' | 'print' | null>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
   const [failureCopy, setFailureCopy] = useState(failure);
@@ -189,8 +208,8 @@ export function InventoryActions(props: Props) {
     void props.onSubmitted();
   };
   useEffect(
-    () => props.onDialogChange(dialog !== null || !!failure),
-    [dialog, failure, props.onDialogChange],
+    () => props.onDialogChange(dialog !== null || !!failure || !!existingLots),
+    [dialog, failure, existingLots, props.onDialogChange],
   );
   const posting = useRef(false);
   const finished = useRef(false);
@@ -249,6 +268,12 @@ export function InventoryActions(props: Props) {
         validateInventory(lines, props.displayed, props.includeInactive).kind !== 'valid'
       )
         throw new Error(t('physical-inventory.invalid-description'));
+      const codes = await fetchExistingInventoryLotCodes(
+        lines.flatMap((line) => (!line.lot?.id && line.newLot ? [line.newLot.lotCode] : [])),
+      );
+      check();
+      if (codes.some((code) => !attempt.allowedCodes?.includes(code)))
+        throw new ExistingInventoryLots(codes);
       const prepared = await createInventoryLots(
         lines,
         (body) => {
@@ -347,16 +372,23 @@ export function InventoryActions(props: Props) {
       showOffline();
     } else setDialog('submit');
   };
-  const confirm = async (action: Action) => {
+  const confirm = async (action: Action, allowedCodes?: string[]) => {
     if (posting.current || finished.current || (action.type === 'submit' && unknown)) return;
     posting.current = true;
     props.onBusy(true);
-    const attempt: Attempt = { action };
+    const attempt: Attempt = { action, allowedCodes };
     let next: InventoryLine[];
     try {
       next = await mutation.mutateAsync(attempt);
     } catch (error) {
       if (!mutation.isCurrent()) return;
+      if (error instanceof ExistingInventoryLots) {
+        setExistingLots({ action, codes: error.codes });
+        setDialog(null);
+        props.onBusy(false);
+        posting.current = false;
+        return;
+      }
       const cause = error instanceof InventoryLotError ? error.cause : error;
       if (isSilentApiError(cause)) {
         setDialog(null);
@@ -545,6 +577,37 @@ export function InventoryActions(props: Props) {
           </ActionTooltip>
         </div>
       </WorkspaceFooterPortal>
+      <AlertDialog
+        open={!!existingLots}
+        onOpenChange={(open) => {
+          if (!open) setExistingLots(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('selv.physical-inventory.existing-lots-title')}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t('selv.physical-inventory.existing-lots', {
+                codes: existingLots?.codes.join(', ') ?? '',
+              })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t('stock-events.cancel')}</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={() => {
+                if (!existingLots) return;
+                const { action, codes } = existingLots;
+                setExistingLots(null);
+                void confirm(action, codes);
+              }}
+            >
+              {t('physical-inventory.continue')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <InvalidSubmitDialog
         open={!!failure}
         onOpenChange={(open) => {

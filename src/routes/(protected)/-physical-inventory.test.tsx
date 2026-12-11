@@ -39,6 +39,7 @@ import {
   fetchInventoryStockLines,
   fetchInventorySummaries,
   fetchPhysicalInventoryDraft,
+  fetchPhysicalInventoryHistory,
   savePhysicalInventory,
   startPhysicalInventory,
 } from '@/features/stock-events/api/physical-inventory-api';
@@ -87,6 +88,10 @@ vi.mock('@/features/stock-events/api/physical-inventory-api', async (original) =
   fetchInventorySummaries: vi.fn().mockResolvedValue([]),
   fetchEligibleInventoryProducts: vi.fn(),
   fetchPhysicalInventoryDraft: vi.fn(),
+  fetchPhysicalInventoryHistory: vi.fn(async (scope) =>
+    scope.programId === FP ? [{ id: 'draft', ...scope, isDraft: true, lineItems: [] }] : [],
+  ),
+  fetchExistingInventoryLotCodes: vi.fn().mockResolvedValue([]),
   savePhysicalInventory: vi.fn(),
   startPhysicalInventory: vi.fn(),
 }));
@@ -429,6 +434,7 @@ it('starts the user read alongside permissions and prefetches lookups before a b
 });
 
 it('blocks a cached draft on re-entry after Start until the new draft is hydrated', async () => {
+  vi.mocked(fetchPhysicalInventoryHistory).mockResolvedValueOnce([]).mockResolvedValueOnce([]);
   vi.mocked(fetchPermissionStrings).mockResolvedValue([
     ...grants,
     `STOCK_CARDS_VIEW|${HOME}|${FP}`,

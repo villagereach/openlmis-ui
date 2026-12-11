@@ -99,7 +99,6 @@ function Grid(
     unit?: 'DOSES' | 'PACKS';
     online?: boolean;
     showActions?: boolean;
-    onDeactivate?: () => void;
     unchecked?: ReadonlySet<string>;
     onCounted?: (key: string) => void;
   },
@@ -122,7 +121,6 @@ function Grid(
         onReasons: vi.fn(),
         onEditLot: vi.fn(),
         onRemove: vi.fn(),
-        onDeactivate: props.onDeactivate ?? vi.fn(),
       }}
     />
   );
@@ -139,35 +137,6 @@ it('uses packs for both summary totals and shows pack size on each lot', () => {
   const summary = screen.getByText('Product').closest('tr') as HTMLElement;
   expect(within(summary).getAllByText('1 ( +2 )')).toHaveLength(2);
   expect(screen.getAllByText('10')).toHaveLength(3);
-});
-
-it('keeps offline Deactivate focusable with its tooltip while preventing activation', async () => {
-  const user = userEvent.setup({ pointerEventsCheck: 0 });
-  const onDeactivate = vi.fn();
-  const zero = { ...lines[0], stockOnHand: 0, active: true };
-  render(
-    <Grid
-      bands={inventoryPage([zero], 'program').bands}
-      visibility={{}}
-      showVvm={false}
-      showActions
-      online={false}
-      onDeactivate={onDeactivate}
-    />,
-  );
-  const action = screen.getByRole('button', {
-    name: 'stock-events.field-of:physical-inventory.deactivate',
-  });
-  expect(action).toHaveAttribute('aria-disabled', 'true');
-  await user.tab();
-  await user.tab();
-  await user.tab();
-  expect(action).toHaveFocus();
-  expect(await screen.findByText('physical-inventory.deactivate')).toBeInTheDocument();
-  await user.keyboard('{Enter}');
-  await user.click(action);
-  await waitFor(() => expect(action).toHaveFocus());
-  expect(onDeactivate).not.toHaveBeenCalled();
 });
 
 describe('inventory column priorities', () => {
@@ -378,9 +347,8 @@ it.each([false, true])(
   },
 );
 
-it('shows editable phone cards with visible details and the existing line action', async () => {
+it('shows editable phone cards with visible details', async () => {
   const user = userEvent.setup();
-  const onDeactivate = vi.fn();
   const line = {
     ...lines[0],
     stockOnHand: 0,
@@ -393,7 +361,6 @@ it('shows editable phone cards with visible details and the existing line action
       visibility={{ expiry: false }}
       showVvm={false}
       showActions
-      onDeactivate={onDeactivate}
     />,
   );
   expect(screen.queryByRole('table')).not.toBeInTheDocument();
@@ -406,12 +373,6 @@ it('shows editable phone cards with visible details and the existing line action
   await user.type(input, '2');
   expect(input).toHaveValue('2');
   expect(within(card).getByRole('button', { name: /physical-inventory.reasons/ })).toBeEnabled();
-  await user.click(
-    within(card).getByRole('button', {
-      name: 'stock-events.field-of:physical-inventory.deactivate',
-    }),
-  );
-  expect(onDeactivate).toHaveBeenCalled();
 });
 
 it('groups phone lots under their category and product with live totals and empty VVM values', async () => {

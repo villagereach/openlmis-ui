@@ -595,7 +595,9 @@ Follow `src/routes/(protected)/_protected.administration.users.tsx` for server-p
   or a secondary-only menu. Reserve secondary slots so the primary button does not move when
   device data loads. Draft editor line tables whose only action is Remove keep the trash icon.
 - Approved exceptions: stock program picker cards keep their labelled band button on phones, and
-  Physical Inventory saved lines keep the Deactivate icon beside draft lines' trash icon.
+  SELV Physical Inventory uses shared selection checkboxes and bulk Deactivate Selected for saved,
+  active zero-stock lines; added lines keep the trash icon. History is online only; offline drafts
+  remain available on the landing page.
 - Put Create at the toolbar's end, after View.
 
 **Filters and states:**
