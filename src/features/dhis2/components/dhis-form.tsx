@@ -45,6 +45,7 @@ export function DhisForm({
   submit,
   onDone,
   sync = false,
+  dependsOn = [],
 }: {
   title: ParseKeys;
   defaults: DhisValues;
@@ -53,6 +54,7 @@ export function DhisForm({
   submit: (values: DhisValues) => Promise<void>;
   onDone: () => void;
   sync?: boolean;
+  dependsOn?: string[];
 }) {
   const { t } = useTranslation();
   const cache = useQueryClient();
@@ -99,9 +101,11 @@ export function DhisForm({
       <FormDialogBody>
         {saveError !== null && <ErrorAlert title={t('error.title')} description={saveError} />}
         <FieldGroup>
-          <form.Subscribe selector={(state) => state.values}>
-            {(values) =>
-              fields(values).map((definition) => (
+          <form.Subscribe
+            selector={(state) => JSON.stringify(dependsOn.map((name) => state.values[name]))}
+          >
+            {() =>
+              fields(form.state.values).map((definition) => (
                 <form.AppField
                   key={definition.name}
                   name={definition.name}

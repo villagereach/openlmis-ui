@@ -134,6 +134,7 @@ export function DatasetForm({ serverId, onDone }: { serverId: string; onDone: ()
     <DhisForm
       title="dhis2.add-datasets"
       defaults={{ dataset: '', frequency: '', day: '', hour: '0', minute: '0' }}
+      dependsOn={['frequency']}
       fields={(values) => [
         {
           name: 'dataset',
@@ -318,6 +319,7 @@ export function PeriodForm({
         schedule: '',
         period: '',
       }}
+      dependsOn={['schedule', 'period']}
       fields={(values) => {
         const period = recent(values).find((item) => item.id === values.period);
         return [
