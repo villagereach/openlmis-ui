@@ -153,6 +153,7 @@ export const NAV_GROUPS: NavGroup[] = [
             to: '/administration/processing-schedules',
           },
           { titleKey: 'nav.administration.exchange-rates', to: '/administration/exchange-rates' },
+          { titleKey: 'nav.administration.dhis2', to: '/administration/dhis2' },
           { titleKey: 'nav.administration.programs', to: '/administration/programs' },
           { titleKey: 'nav.administration.reasons', to: '/administration/reasons' },
           {

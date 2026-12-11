@@ -257,6 +257,7 @@ export type MemberFacility = {
 };
 
 export type ProcessingPeriod = {
+  processingSchedule?: { id: string };
   id: string;
   name: string;
   startDate: string;

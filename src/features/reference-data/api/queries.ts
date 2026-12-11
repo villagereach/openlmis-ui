@@ -556,3 +556,21 @@ export const buqSourcesOfFundsOptions = () =>
     queryKey: [...queryKeys.buq.all, 'sources'],
     queryFn: ({ signal }) => fetchSourcesOfFunds(signal),
   });
+
+export const allOrderablesOptions = () =>
+  queryOptions({
+    queryKey: queryKeys.orderables.list({ all: true }),
+    queryFn: async () => {
+      const scope = getSessionScope();
+      const first = await fetchOrderables({ size: 100 });
+      assertSessionScope(scope);
+      const products = [...first.content];
+      for (let page = 1; page < first.totalPages; page++) {
+        const next = await fetchOrderables({ page, size: 100 });
+        assertSessionScope(scope);
+        products.push(...next.content);
+      }
+      return products;
+    },
+    staleTime: LOOKUP_STALE_TIME,
+  });

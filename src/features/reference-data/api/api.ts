@@ -461,6 +461,7 @@ export async function fetchRequisitionGroup(
 }
 
 export type ProcessingPeriodsFilter =
+  | { sort: 'startDate,desc'; processingScheduleId?: string; endDate?: never }
   | { processingScheduleId: string; endDate?: never }
   | { endDate: string; processingScheduleId?: never };
 
