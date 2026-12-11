@@ -165,6 +165,22 @@ it.each(['APPROVED', 'IN_APPROVAL'])(
   },
 );
 
+it('keeps an in-approval requisition edited elsewhere as possibly approved', async () => {
+  const baseline = { ...record('r'), status: 'IN_APPROVAL' };
+  vi.spyOn(client, 'get')
+    .mockResolvedValueOnce({ data: { requisitionDtos: [baseline] } })
+    .mockResolvedValueOnce({ data: { requisitionDtos: [{ ...baseline, modifiedDate: 'after' }] } });
+  const post = vi.spyOn(client, 'post').mockRejectedValue(new AxiosError('Lost response'));
+  const queries = new QueryClient();
+  const key = [...queryKeys.requisitions.all, 'approval', 'list'];
+  queries.setQueryData(key, { content: [{ id: 'r' }], totalElements: 1 });
+  const result = await approveSelvSummary(queries, ['r']);
+  expect(result.succeeded).toEqual([]);
+  expect(result.failed.get('r')).toBe('requisitions.batch.possibly-approved');
+  expect(queries.getQueryData(key)).toMatchObject({ content: [{ id: 'r' }] });
+  expect(post).toHaveBeenCalledTimes(1);
+});
+
 it('keeps confirmed approvals when the next chunk baseline cannot be read', async () => {
   const ids = Array.from({ length: 101 }, (_, index) => `r${index}`);
   vi.spyOn(client, 'get')

@@ -75,10 +75,10 @@ export async function fetchSelvDistrict(
 type BatchRecord = NonNullable<
   Awaited<ReturnType<typeof fetchBatchRequisitions>>['requisitionDtos']
 >[number];
-const confirmsApproval = (record: BatchRecord | undefined, modifiedDate?: string) =>
+const confirmsApproval = (record: BatchRecord | undefined, baselineStatus?: string) =>
   !!record &&
   (['APPROVED', 'RELEASED', 'RELEASED_WITHOUT_ORDER'].includes(record.status) ||
-    (record.status === 'IN_APPROVAL' && record.modifiedDate !== modifiedDate));
+    (record.status === 'IN_APPROVAL' && baselineStatus === 'AUTHORIZED'));
 
 export async function approveSelvSummary(queryClient: QueryClient, requested: readonly string[]) {
   requireOnline();
@@ -133,7 +133,7 @@ export async function approveSelvSummary(queryClient: QueryClient, requested: re
       const records = new Map(baseline.requisitionDtos?.map((record) => [record.id, record]));
       const reconciled = chunk.filter((id) => {
         const marker = readBatchSessionMarker(user, id);
-        return marker && confirmsApproval(records.get(id), marker.baselineModifiedDate);
+        return marker && confirmsApproval(records.get(id), marker.baselineStatus);
       });
       if (reconciled.length)
         await confirm(
@@ -199,7 +199,7 @@ export async function approveSelvSummary(queryClient: QueryClient, requested: re
             const confirmed = retryable.filter((id) =>
               confirmsApproval(
                 latest.requisitionDtos?.find((record) => record.id === id),
-                records.get(id)?.modifiedDate,
+                records.get(id)?.status,
               ),
             );
             await confirm(confirmed, leases, latest);
