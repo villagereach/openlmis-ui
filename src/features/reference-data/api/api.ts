@@ -157,6 +157,12 @@ export async function fetchReasons(): Promise<Reason[]> {
   return data;
 }
 
+export async function fetchReason(id: string, config?: AxiosRequestConfig): Promise<Reason> {
+  const { data } = await client.get<Reason>(`/stockCardLineItemReasons/${id}`, config);
+  if (data.id !== id) throw new Error('Configured stock reason not found');
+  return data;
+}
+
 const ORDERABLE_SEARCH_SIZE = 20;
 
 export type OrderableSearch = { name?: string; code?: string; page?: number; size?: number };

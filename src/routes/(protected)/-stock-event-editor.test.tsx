@@ -15,7 +15,6 @@ import {
   render,
   screen,
   waitFor,
-  within,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createInstance } from 'i18next';
@@ -33,6 +32,7 @@ import {
   fetchFacility,
   fetchFacilityOrderableFulfills,
   fetchLotsByTradeItems,
+  fetchMinimalFacilities,
   fetchOrderablesByIds,
   fetchUserPrograms,
   fetchUserRecord,
@@ -50,10 +50,13 @@ import { EVENT_KINDS } from '@/features/stock-events/lib/event-kinds';
 import { stockEventSearchSchema } from '@/features/stock-events/lib/event-search';
 import { Route as ProtectedRoute } from '@/routes/(protected)/_protected';
 import { Route as AdjustmentPickerRoute } from '@/routes/(protected)/_protected.stock-management.adjustments';
+import { Route as AdjustmentPairEditorRoute } from '@/routes/(protected)/_protected.stock-management.adjustments_.$facilityId.$programId';
 import { Route as AdjustmentEditorRoute } from '@/routes/(protected)/_protected.stock-management.adjustments_.$programId';
 import { Route as IssuePickerRoute } from '@/routes/(protected)/_protected.stock-management.issue';
+import { Route as IssuePairEditorRoute } from '@/routes/(protected)/_protected.stock-management.issue_.$facilityId.$programId';
 import { Route as IssueEditorRoute } from '@/routes/(protected)/_protected.stock-management.issue_.$programId';
 import { Route as ReceivePickerRoute } from '@/routes/(protected)/_protected.stock-management.receive';
+import { Route as ReceivePairEditorRoute } from '@/routes/(protected)/_protected.stock-management.receive_.$facilityId.$programId';
 import { Route as ReceiveEditorRoute } from '@/routes/(protected)/_protected.stock-management.receive_.$programId';
 import {
   loadStockEventEditor,
@@ -80,6 +83,7 @@ vi.mock('@/features/reference-data/api/api', () => ({
   fetchCurrencySettings: vi.fn(async () => ({ timeZoneId: 'UTC' })),
   fetchReasons: vi.fn(),
   fetchFacility: vi.fn(),
+  fetchMinimalFacilities: vi.fn(),
   fetchUserRecord: vi.fn(),
   fetchUserPrograms: vi.fn(),
   fetchValidReasons: vi.fn(),
@@ -133,6 +137,7 @@ const KINDS = {
     eventKind: 'adjustment',
     PickerRoute: AdjustmentPickerRoute,
     EditorRoute: AdjustmentEditorRoute,
+    PairEditorRoute: AdjustmentPairEditorRoute,
     copy: 'stock-adjustment',
     counterparty: null,
     products: 'stock-cards',
@@ -141,6 +146,7 @@ const KINDS = {
     eventKind: 'issue',
     PickerRoute: IssuePickerRoute,
     EditorRoute: IssueEditorRoute,
+    PairEditorRoute: IssuePairEditorRoute,
     copy: 'stock-issue',
     counterparty: 'validDestinations',
     products: 'stock-cards',
@@ -149,13 +155,15 @@ const KINDS = {
     eventKind: 'receive',
     PickerRoute: ReceivePickerRoute,
     EditorRoute: ReceiveEditorRoute,
+    PairEditorRoute: ReceivePairEditorRoute,
     copy: 'stock-receive',
     counterparty: 'validSources',
     products: 'approved-products',
   },
 } as const;
 describe.each(Object.keys(KINDS) as (keyof typeof KINDS)[])('%s', (kind) => {
-  const { eventKind, PickerRoute, EditorRoute, copy, counterparty, products } = KINDS[kind];
+  const { eventKind, PickerRoute, EditorRoute, PairEditorRoute, copy, counterparty, products } =
+    KINDS[kind];
   const PICKER = `/stock-management/${kind}` as const;
   const grants = [`STOCK_ADJUST|${HOME}|${FP}`, `STOCK_ADJUST|${HOME}|${EM}`];
   const programs = [
@@ -213,6 +221,13 @@ describe.each(Object.keys(KINDS) as (keyof typeof KINDS)[])('%s', (kind) => {
       pendingComponent: EditorRoute.options.pendingComponent as never,
       staticData: EditorRoute.options.staticData,
     }).update({ id: `/stock-management/${kind}_/$programId` } as never);
+    const pairEditor = createRoute({
+      getParentRoute: () => layout,
+      path: `stock-management/${kind}/$facilityId/$programId`,
+      loader: PairEditorRoute.options.loader as never,
+      component: PairEditorRoute.options.component as never,
+      staticData: PairEditorRoute.options.staticData,
+    }).update({ id: `/stock-management/${kind}_/$facilityId/$programId` } as never);
     const stock = createRoute({
       getParentRoute: () => layout,
       path: 'stock-management/stock-on-hand',
@@ -220,7 +235,9 @@ describe.each(Object.keys(KINDS) as (keyof typeof KINDS)[])('%s', (kind) => {
     });
     const router = createRouter({
       routeTree: root.addChildren([
-        group.addChildren([layout.addChildren([picker, editor, stock] as never)] as never),
+        group.addChildren([
+          layout.addChildren([picker, editor, pairEditor, stock] as never),
+        ] as never),
       ] as never),
       context: { queryClient },
       defaultErrorComponent: ErrorFallback,
@@ -286,6 +303,9 @@ describe.each(Object.keys(KINDS) as (keyof typeof KINDS)[])('%s', (kind) => {
     });
     vi.mocked(fetchUserPrograms).mockResolvedValue(programs);
     vi.mocked(fetchFacility).mockResolvedValue(homeFacility);
+    vi.mocked(fetchMinimalFacilities).mockResolvedValue([
+      { ...homeFacility, name: homeFacility.name ?? '' },
+    ]);
   });
 
   afterEach(async () => {
@@ -305,26 +325,21 @@ describe.each(Object.keys(KINDS) as (keyof typeof KINDS)[])('%s', (kind) => {
   });
 
   describe(`${kind} program picker`, () => {
-    it('lists granted home programs by name and links to their editors', async () => {
+    it('offers granted home programs and Search opens their facility editor', async () => {
       const user = userEvent.setup();
       const { router } = renderRoute();
-
-      const table = await screen.findByRole('table');
-      expect(
-        within(table)
-          .getAllByRole('row')
-          .slice(1)
-          .map((row) => within(row).getAllByRole('cell')[0]?.textContent),
-      ).toEqual(['Essential Meds', 'Family Planning']);
-      const row = screen.getByText('Essential Meds').closest('tr') as HTMLElement;
-      const link = within(row).getByRole('link', { name: `${copy}.make` });
-      expect(link).toHaveAttribute('href', `${PICKER}/${EM}`);
-      await user.click(link);
-
+      const program = await screen.findByRole('combobox', { name: 'facility-program.program' });
+      await user.click(program);
+      expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+        'Essential Meds',
+        'Family Planning',
+      ]);
+      await user.click(screen.getByRole('option', { name: 'Essential Meds' }));
+      await user.click(screen.getByRole('button', { name: 'facility-program.search' }));
       expect(
         await screen.findByRole('heading', { name: `selv.${copy}.editor-title` }),
       ).toBeInTheDocument();
-      expect(router.state.location.pathname).toBe(`${PICKER}/${EM}`);
+      expect(router.state.location.pathname).toBe(`${PICKER}/${HOME}/${EM}`);
       expect(fetchFacility).toHaveBeenCalledWith(HOME);
     });
 
@@ -351,7 +366,7 @@ describe.each(Object.keys(KINDS) as (keyof typeof KINDS)[])('%s', (kind) => {
       assertRouteWarning();
     });
 
-    it('shows the no-home message without asking for a facility', async () => {
+    it('offers the supervised picker without a home facility', async () => {
       vi.mocked(fetchUserRecord).mockResolvedValue({
         id: USER,
         username: 'administrator',
@@ -363,7 +378,13 @@ describe.each(Object.keys(KINDS) as (keyof typeof KINDS)[])('%s', (kind) => {
       });
       renderRoute();
 
-      expect(await screen.findByText('facility-program.no-home')).toBeInTheDocument();
+      expect(
+        await screen.findByRole('radio', { name: 'facility-program.supervised-facility' }),
+      ).toBeChecked();
+      expect(screen.getByRole('radio', { name: 'facility-program.my-facility' })).toHaveAttribute(
+        'aria-disabled',
+        'true',
+      );
       expect(
         screen.getByRole('heading', { level: 1, name: `nav.stock-management.${kind}` }),
       ).toBeInTheDocument();
@@ -381,16 +402,18 @@ describe.each(Object.keys(KINDS) as (keyof typeof KINDS)[])('%s', (kind) => {
       expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
       await user.click(screen.getByRole('button', { name: 'Try Again' }));
 
-      expect(await screen.findByText('Family Planning')).toBeInTheDocument();
+      expect(
+        await screen.findByRole('combobox', { name: 'facility-program.program' }),
+      ).toBeInTheDocument();
       expect(onCaughtError).toHaveBeenCalled();
     });
 
-    it('renders the heading and loading table while the facility request is pending', async () => {
+    it('renders the heading and picker skeleton while the facility request is pending', async () => {
       vi.mocked(fetchFacility).mockReturnValue(new Promise(() => {}));
       renderRoute();
 
       expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument();
-      expect(await screen.findByRole('table')).toBeInTheDocument();
+      expect(document.querySelector('[aria-busy]')).toBeInTheDocument();
       expect(screen.queryByText('Essential Meds')).not.toBeInTheDocument();
     });
   });

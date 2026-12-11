@@ -92,7 +92,11 @@ function EditLotForm({
   const { data: lots } = useSuspenseQuery(
     receiveLotsOptions(queryClient, [lot.tradeItemId], device),
   );
-  const deviceLots = useQuery(deviceNewLotsOptions()).data;
+  const { data: savedDeviceLots } = useQuery({
+    ...deviceNewLotsOptions(),
+    enabled: device.allowDevice !== false,
+  });
+  const deviceLots = device.allowDevice === false ? undefined : savedDeviceLots;
   const form = useAppForm({
     defaultValues: { lotCode: lot.lotCode, expirationDate: lot.expirationDate ?? '' },
     validationLogic: revalidateLogic({ mode: 'submit', modeAfterSubmission: 'change' }),

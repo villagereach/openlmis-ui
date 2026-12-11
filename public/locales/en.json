@@ -3744,6 +3744,7 @@
   "selv.shipment.truckRegistration": "Truck Registration",
   "selv.shipment.volumesCount": "Number Of Volumes",
   "selv.stock-adjustment.editor-title": "{facility} - {program}",
+  "selv.stock-events.supervised-online": "Stock events at supervised facilities need a connection.",
   "selv.stock-issue.editor-title": "{facility} - {program}",
   "selv.stock-receive.editor-title": "{facility} - {program}",
   "service-accounts.actions": "Actions",

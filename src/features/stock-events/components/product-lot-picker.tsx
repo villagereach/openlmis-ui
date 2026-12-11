@@ -387,7 +387,11 @@ function ApprovedProductLotPicker({
 }) {
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
-  const deviceLots = useQuery(deviceNewLotsOptions()).data;
+  const { data: savedDeviceLots } = useQuery({
+    ...deviceNewLotsOptions(),
+    enabled: device.allowDevice !== false,
+  });
+  const deviceLots = device.allowDevice === false ? undefined : savedDeviceLots;
   const id = useId();
   const today = toDateValue(new Date());
   const filter = { facilityId, programId };

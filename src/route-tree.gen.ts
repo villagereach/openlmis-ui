@@ -110,6 +110,9 @@ import { Route as protectedProtectedAdministrationProductsIdProgramsRouteImport 
 import { Route as protectedProtectedAdministrationRequisitionGroupsIdEditRouteImport } from './routes/(protected)/_protected.administration.requisition-groups_.$id_.edit'
 import { Route as protectedProtectedAdministrationUsersIdRolesRouteImport } from './routes/(protected)/_protected.administration.users_.$id.roles'
 import { Route as protectedProtectedReportsModuleReportIdGenerateRouteImport } from './routes/(protected)/_protected.reports_.$module.$reportId.generate'
+import { Route as protectedProtectedStockManagementAdjustmentsFacilityIdProgramIdRouteImport } from './routes/(protected)/_protected.stock-management.adjustments_.$facilityId.$programId'
+import { Route as protectedProtectedStockManagementIssueFacilityIdProgramIdRouteImport } from './routes/(protected)/_protected.stock-management.issue_.$facilityId.$programId'
+import { Route as protectedProtectedStockManagementReceiveFacilityIdProgramIdRouteImport } from './routes/(protected)/_protected.stock-management.receive_.$facilityId.$programId'
 import { Route as protectedProtectedStockManagementTransactionHistoryEventIdReverseRouteImport } from './routes/(protected)/_protected.stock-management.transaction-history_.$eventId_.reverse'
 
 const IndexRoute = IndexRouteImport.update({
@@ -715,6 +718,28 @@ const protectedProtectedReportsModuleReportIdGenerateRoute =
     path: '/reports/$module/$reportId/generate',
     getParentRoute: () => protectedProtectedRoute,
   } as any)
+const protectedProtectedStockManagementAdjustmentsFacilityIdProgramIdRoute =
+  protectedProtectedStockManagementAdjustmentsFacilityIdProgramIdRouteImport.update(
+    {
+      id: '/stock-management/adjustments_/$facilityId/$programId',
+      path: '/stock-management/adjustments/$facilityId/$programId',
+      getParentRoute: () => protectedProtectedRoute,
+    } as any,
+  )
+const protectedProtectedStockManagementIssueFacilityIdProgramIdRoute =
+  protectedProtectedStockManagementIssueFacilityIdProgramIdRouteImport.update({
+    id: '/stock-management/issue_/$facilityId/$programId',
+    path: '/stock-management/issue/$facilityId/$programId',
+    getParentRoute: () => protectedProtectedRoute,
+  } as any)
+const protectedProtectedStockManagementReceiveFacilityIdProgramIdRoute =
+  protectedProtectedStockManagementReceiveFacilityIdProgramIdRouteImport.update(
+    {
+      id: '/stock-management/receive_/$facilityId/$programId',
+      path: '/stock-management/receive/$facilityId/$programId',
+      getParentRoute: () => protectedProtectedRoute,
+    } as any,
+  )
 const protectedProtectedStockManagementTransactionHistoryEventIdReverseRoute =
   protectedProtectedStockManagementTransactionHistoryEventIdReverseRouteImport.update(
     {
@@ -824,6 +849,9 @@ export interface FileRoutesByFullPath {
   '/administration/requisition-groups/$id/edit': typeof protectedProtectedAdministrationRequisitionGroupsIdEditRoute
   '/administration/users/$id/roles': typeof protectedProtectedAdministrationUsersIdRolesRoute
   '/reports/$module/$reportId/generate': typeof protectedProtectedReportsModuleReportIdGenerateRoute
+  '/stock-management/adjustments/$facilityId/$programId': typeof protectedProtectedStockManagementAdjustmentsFacilityIdProgramIdRoute
+  '/stock-management/issue/$facilityId/$programId': typeof protectedProtectedStockManagementIssueFacilityIdProgramIdRoute
+  '/stock-management/receive/$facilityId/$programId': typeof protectedProtectedStockManagementReceiveFacilityIdProgramIdRoute
   '/stock-management/transaction-history/$eventId/reverse': typeof protectedProtectedStockManagementTransactionHistoryEventIdReverseRoute
   '/administration/products/$id/': typeof protectedProtectedAdministrationProductsIdIndexRoute
 }
@@ -924,6 +952,9 @@ export interface FileRoutesByTo {
   '/administration/requisition-groups/$id/edit': typeof protectedProtectedAdministrationRequisitionGroupsIdEditRoute
   '/administration/users/$id/roles': typeof protectedProtectedAdministrationUsersIdRolesRoute
   '/reports/$module/$reportId/generate': typeof protectedProtectedReportsModuleReportIdGenerateRoute
+  '/stock-management/adjustments/$facilityId/$programId': typeof protectedProtectedStockManagementAdjustmentsFacilityIdProgramIdRoute
+  '/stock-management/issue/$facilityId/$programId': typeof protectedProtectedStockManagementIssueFacilityIdProgramIdRoute
+  '/stock-management/receive/$facilityId/$programId': typeof protectedProtectedStockManagementReceiveFacilityIdProgramIdRoute
   '/stock-management/transaction-history/$eventId/reverse': typeof protectedProtectedStockManagementTransactionHistoryEventIdReverseRoute
   '/administration/products/$id': typeof protectedProtectedAdministrationProductsIdIndexRoute
 }
@@ -1029,6 +1060,9 @@ export interface FileRoutesById {
   '/(protected)/_protected/administration/requisition-groups_/$id_/edit': typeof protectedProtectedAdministrationRequisitionGroupsIdEditRoute
   '/(protected)/_protected/administration/users_/$id/roles': typeof protectedProtectedAdministrationUsersIdRolesRoute
   '/(protected)/_protected/reports_/$module/$reportId/generate': typeof protectedProtectedReportsModuleReportIdGenerateRoute
+  '/(protected)/_protected/stock-management/adjustments_/$facilityId/$programId': typeof protectedProtectedStockManagementAdjustmentsFacilityIdProgramIdRoute
+  '/(protected)/_protected/stock-management/issue_/$facilityId/$programId': typeof protectedProtectedStockManagementIssueFacilityIdProgramIdRoute
+  '/(protected)/_protected/stock-management/receive_/$facilityId/$programId': typeof protectedProtectedStockManagementReceiveFacilityIdProgramIdRoute
   '/(protected)/_protected/stock-management/transaction-history_/$eventId_/reverse': typeof protectedProtectedStockManagementTransactionHistoryEventIdReverseRoute
   '/(protected)/_protected/administration/products_/$id/': typeof protectedProtectedAdministrationProductsIdIndexRoute
 }
@@ -1134,6 +1168,9 @@ export interface FileRouteTypes {
     | '/administration/requisition-groups/$id/edit'
     | '/administration/users/$id/roles'
     | '/reports/$module/$reportId/generate'
+    | '/stock-management/adjustments/$facilityId/$programId'
+    | '/stock-management/issue/$facilityId/$programId'
+    | '/stock-management/receive/$facilityId/$programId'
     | '/stock-management/transaction-history/$eventId/reverse'
     | '/administration/products/$id/'
   fileRoutesByTo: FileRoutesByTo
@@ -1234,6 +1271,9 @@ export interface FileRouteTypes {
     | '/administration/requisition-groups/$id/edit'
     | '/administration/users/$id/roles'
     | '/reports/$module/$reportId/generate'
+    | '/stock-management/adjustments/$facilityId/$programId'
+    | '/stock-management/issue/$facilityId/$programId'
+    | '/stock-management/receive/$facilityId/$programId'
     | '/stock-management/transaction-history/$eventId/reverse'
     | '/administration/products/$id'
   id:
@@ -1338,6 +1378,9 @@ export interface FileRouteTypes {
     | '/(protected)/_protected/administration/requisition-groups_/$id_/edit'
     | '/(protected)/_protected/administration/users_/$id/roles'
     | '/(protected)/_protected/reports_/$module/$reportId/generate'
+    | '/(protected)/_protected/stock-management/adjustments_/$facilityId/$programId'
+    | '/(protected)/_protected/stock-management/issue_/$facilityId/$programId'
+    | '/(protected)/_protected/stock-management/receive_/$facilityId/$programId'
     | '/(protected)/_protected/stock-management/transaction-history_/$eventId_/reverse'
     | '/(protected)/_protected/administration/products_/$id/'
   fileRoutesById: FileRoutesById
@@ -2059,6 +2102,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof protectedProtectedReportsModuleReportIdGenerateRouteImport
       parentRoute: typeof protectedProtectedRoute
     }
+    '/(protected)/_protected/stock-management/adjustments_/$facilityId/$programId': {
+      id: '/(protected)/_protected/stock-management/adjustments_/$facilityId/$programId'
+      path: '/stock-management/adjustments/$facilityId/$programId'
+      fullPath: '/stock-management/adjustments/$facilityId/$programId'
+      preLoaderRoute: typeof protectedProtectedStockManagementAdjustmentsFacilityIdProgramIdRouteImport
+      parentRoute: typeof protectedProtectedRoute
+    }
+    '/(protected)/_protected/stock-management/issue_/$facilityId/$programId': {
+      id: '/(protected)/_protected/stock-management/issue_/$facilityId/$programId'
+      path: '/stock-management/issue/$facilityId/$programId'
+      fullPath: '/stock-management/issue/$facilityId/$programId'
+      preLoaderRoute: typeof protectedProtectedStockManagementIssueFacilityIdProgramIdRouteImport
+      parentRoute: typeof protectedProtectedRoute
+    }
+    '/(protected)/_protected/stock-management/receive_/$facilityId/$programId': {
+      id: '/(protected)/_protected/stock-management/receive_/$facilityId/$programId'
+      path: '/stock-management/receive/$facilityId/$programId'
+      fullPath: '/stock-management/receive/$facilityId/$programId'
+      preLoaderRoute: typeof protectedProtectedStockManagementReceiveFacilityIdProgramIdRouteImport
+      parentRoute: typeof protectedProtectedRoute
+    }
     '/(protected)/_protected/stock-management/transaction-history_/$eventId_/reverse': {
       id: '/(protected)/_protected/stock-management/transaction-history_/$eventId_/reverse'
       path: '/stock-management/transaction-history/$eventId/reverse'
@@ -2220,6 +2284,9 @@ interface protectedProtectedRouteChildren {
   protectedProtectedAdministrationRequisitionGroupsIdEditRoute: typeof protectedProtectedAdministrationRequisitionGroupsIdEditRoute
   protectedProtectedAdministrationUsersIdRolesRoute: typeof protectedProtectedAdministrationUsersIdRolesRoute
   protectedProtectedReportsModuleReportIdGenerateRoute: typeof protectedProtectedReportsModuleReportIdGenerateRoute
+  protectedProtectedStockManagementAdjustmentsFacilityIdProgramIdRoute: typeof protectedProtectedStockManagementAdjustmentsFacilityIdProgramIdRoute
+  protectedProtectedStockManagementIssueFacilityIdProgramIdRoute: typeof protectedProtectedStockManagementIssueFacilityIdProgramIdRoute
+  protectedProtectedStockManagementReceiveFacilityIdProgramIdRoute: typeof protectedProtectedStockManagementReceiveFacilityIdProgramIdRoute
   protectedProtectedStockManagementTransactionHistoryEventIdReverseRoute: typeof protectedProtectedStockManagementTransactionHistoryEventIdReverseRoute
 }
 
@@ -2382,6 +2449,12 @@ const protectedProtectedRouteChildren: protectedProtectedRouteChildren = {
     protectedProtectedAdministrationUsersIdRolesRoute,
   protectedProtectedReportsModuleReportIdGenerateRoute:
     protectedProtectedReportsModuleReportIdGenerateRoute,
+  protectedProtectedStockManagementAdjustmentsFacilityIdProgramIdRoute:
+    protectedProtectedStockManagementAdjustmentsFacilityIdProgramIdRoute,
+  protectedProtectedStockManagementIssueFacilityIdProgramIdRoute:
+    protectedProtectedStockManagementIssueFacilityIdProgramIdRoute,
+  protectedProtectedStockManagementReceiveFacilityIdProgramIdRoute:
+    protectedProtectedStockManagementReceiveFacilityIdProgramIdRoute,
   protectedProtectedStockManagementTransactionHistoryEventIdReverseRoute:
     protectedProtectedStockManagementTransactionHistoryEventIdReverseRoute,
 }

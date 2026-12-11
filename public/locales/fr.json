@@ -3744,6 +3744,7 @@
   "selv.shipment.truckRegistration": "Immatriculation Du Camion",
   "selv.shipment.volumesCount": "Nombre De Colis",
   "selv.stock-adjustment.editor-title": "{facility} - {program}",
+  "selv.stock-events.supervised-online": "Les mouvements de stock dans les établissements supervisés nécessitent une connexion.",
   "selv.stock-issue.editor-title": "{facility} - {program}",
   "selv.stock-receive.editor-title": "{facility} - {program}",
   "service-accounts.actions": "Actions",

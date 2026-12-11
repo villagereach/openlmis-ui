@@ -25,6 +25,7 @@ import { RIGHTS } from '@/features/auth/lib/rights';
 import { useLoginData } from '@/features/auth/store/login-data';
 import {
   deploymentTimeZoneOptions,
+  facilityOptions,
   homeFacilityOptions,
   reasonsOptions,
   userProgramsOptions,
@@ -59,16 +60,21 @@ import {
   homeStockDataset,
   receiveCatalogDataset,
 } from '@/features/stock-events/lib/event-kinds';
+import {
+  configuredEventReasonId,
+  isHomeEventPair,
+} from '@/features/stock-events/lib/selv-event-policy';
 import { useCardView } from '@/hooks/use-card-view';
 import { useFitColumnVisibility } from '@/hooks/use-fit-column-visibility';
 import { usePrintReport } from '@/hooks/use-print-report';
 import { useQuantityUnit } from '@/hooks/use-quantity-unit';
 import { useSearchNavigation } from '@/hooks/use-search-navigation';
 import { type NamedRecord, recordLabel } from '@/lib/facility-program-selection';
+import { LocalDataUnavailableError } from '@/lib/local-data';
 import { NoHomeFacilityError } from '@/lib/no-home-facility-error';
 import { isOnline, useOnline } from '@/lib/online';
 import { openReport } from '@/lib/open-report';
-import { hasProgramGrant } from '@/lib/permissions';
+import { hasProgramGrant, programGrants } from '@/lib/permissions';
 import type { RouteWithRights } from '@/lib/route-rights';
 
 export const reloadOnEntry = ({ cause }: { cause: 'preload' | 'enter' | 'stay' }) =>
@@ -79,6 +85,7 @@ export async function loadStockEventEditor(
   route: RouteWithRights,
   programId: string,
   kind: ConfiguredEventKind,
+  facilityId?: string,
 ) {
   const right = EVENT_KINDS[kind].right;
   const userId = useLoginData.getState().referenceDataUserId;
@@ -90,28 +97,48 @@ export async function loadStockEventEditor(
     queryClient.fetchQuery(userRecordOptions(userId)),
   ]);
   const homeId = user.homeFacilityId;
-  if (!homeId) throw new NoHomeFacilityError({ back: EVENT_KINDS[kind].listRoute });
-  if (!hasProgramGrant(permissions, right, homeId, programId)) {
+  const selectedId = facilityId ?? homeId;
+  if (!selectedId) throw new NoHomeFacilityError({ back: EVENT_KINDS[kind].listRoute });
+  if (!hasProgramGrant(permissions, right, selectedId, programId)) {
     throw new ForbiddenError(right);
   }
-  const homeFacility = await queryClient.fetchQuery(homeFacilityOptions(homeId));
+  if (!isOnline() && selectedId !== homeId) throw new LocalDataUnavailableError();
+  const [home, programs] = await Promise.all([
+    homeId ? queryClient.fetchQuery(homeFacilityOptions(homeId)) : undefined,
+    queryClient.fetchQuery(userProgramsOptions(userId)),
+  ]);
+  const homePair = isHomeEventPair(
+    {
+      homeFacility: home,
+      programs,
+      grants: programGrants(permissions, right),
+    },
+    selectedId,
+    programId,
+  );
+  if (!homePair && !isOnline()) throw new LocalDataUnavailableError();
+  const homeFacility =
+    homePair && home
+      ? home
+      : await queryClient.fetchQuery({
+          ...facilityOptions(selectedId),
+          staleTime: 0,
+        });
   const program = homeFacility.supportedPrograms?.find((program) => program.id === programId);
-  if (!program) {
-    throw new ForbiddenError(right);
-  }
-  queryClient.prefetchQuery(userProgramsOptions(userId));
-  if (EVENT_KINDS[kind].drafts === 'device') queryClient.prefetchQuery(deploymentTimeZoneOptions());
-  const canViewStock = hasProgramGrant(permissions, RIGHTS.stockCardsView, homeId, programId);
+  if (!program) throw new ForbiddenError(right);
+  if (homePair && EVENT_KINDS[kind].drafts === 'device')
+    queryClient.prefetchQuery(deploymentTimeZoneOptions());
+  const canViewStock = hasProgramGrant(permissions, RIGHTS.stockCardsView, selectedId, programId);
   if (canViewStock) {
     const { counterparty, products } = EVENT_KINDS[kind];
-    const filter = { facilityId: homeId, programId };
-    const bundleScope = homeStockDataset(EVENT_KINDS[kind])
-      ? homeStockScope(filter, homeFacility.type.id)
-      : undefined;
-    const device =
-      bundleScope && receiveCatalogDataset(EVENT_KINDS[kind])
-        ? receiveDevice(filter, homeFacility.type.id, isOnline())
+    const filter = { facilityId: selectedId, programId };
+    const bundleScope =
+      homePair && homeStockDataset(EVENT_KINDS[kind])
+        ? homeStockScope(filter, homeFacility.type.id)
         : undefined;
+    const device = receiveCatalogDataset(EVENT_KINDS[kind])
+      ? { ...receiveDevice(filter, homeFacility.type.id, isOnline()), allowDevice: homePair }
+      : undefined;
     if (counterparty !== 'none')
       queryClient.prefetchQuery(counterpartyOptions(counterparty, filter, bundleScope));
     if (products.from === 'stock-cards' || bundleScope)
@@ -121,16 +148,18 @@ export async function loadStockEventEditor(
       queryClient.prefetchQuery(receiveFulfilsOptions(queryClient, filter, device));
     }
     if (EVENT_KINDS[kind].contents.type === 'kit') queryClient.prefetchQuery(reasonsOptions());
-    if (EVENT_KINDS[kind].reasons !== null)
-      queryClient.prefetchQuery(
-        eventValidReasonsOptions(
-          { program: programId, facilityType: homeFacility.type.id },
-          bundleScope,
-        ),
+    if (EVENT_KINDS[kind].reasons !== null) {
+      const options = eventValidReasonsOptions(
+        { program: programId, facilityType: homeFacility.type.id },
+        bundleScope,
+        configuredEventReasonId(kind),
       );
+      if (configuredEventReasonId(kind)) await queryClient.fetchQuery(options);
+      else queryClient.prefetchQuery(options);
+    }
   }
   const canManageLots = permissions.rights.has(RIGHTS.lotsManage);
-  return { userId, homeFacility, program, canViewStock, canManageLots };
+  return { userId, homeFacility, program, canViewStock, canManageLots, homePair };
 }
 
 function StockEventHeader({
@@ -172,9 +201,11 @@ function StockEventHeader({
 export function StockEventPending({
   kind,
   programId,
+  facilityId,
 }: {
   kind: ConfiguredEventKind;
   programId: string;
+  facilityId?: string;
 }) {
   const { t, i18n } = useTranslation();
   const config = EVENT_KINDS[kind];
@@ -200,15 +231,27 @@ export function StockEventPending({
   );
   const userId = useLoginData((state) => state.referenceDataUserId);
   const { data: user } = useQuery({ ...userRecordOptions(userId ?? ''), enabled: false });
-  const { data: home } = useQuery({
+  const { data: savedHome } = useQuery({
     ...homeFacilityOptions(user?.homeFacilityId ?? ''),
     enabled: false,
   });
+  const { data: selected } = useQuery({ ...facilityOptions(facilityId ?? ''), enabled: false });
+  const home = facilityId && facilityId !== user?.homeFacilityId ? selected : savedHome;
   const program = home?.supportedPrograms?.find((item) => item.id === programId);
   const { data: permissions } = useQuery({
     ...permissionsOptions(userId ?? ''),
     enabled: false,
   });
+  const { data: programs } = useQuery({ ...userProgramsOptions(userId ?? ''), enabled: false });
+  const homePair = isHomeEventPair(
+    {
+      homeFacility: savedHome,
+      programs: programs ?? [],
+      grants: permissions ? programGrants(permissions, config.right) : [],
+    },
+    facilityId ?? user?.homeFacilityId ?? '',
+    programId,
+  );
   const tableView = measured ? fit.visibility : columnView.visibility;
   const visibility = cards
     ? {
@@ -288,7 +331,7 @@ export function StockEventPending({
         </Button>
         <Button disabled size="lg">
           {t(
-            config.drafts === 'device' && !online
+            config.drafts === 'device' && !online && homePair
               ? 'stock-events.submit-offline'
               : 'stock-events.submit',
           )}
@@ -303,11 +346,13 @@ export function useStockEventPrint({
   userId,
   facilityId,
   programId,
+  homePair = true,
 }: {
   copy: EventPrintCopy;
   userId: string;
   facilityId: string;
   programId: string;
+  homePair?: boolean;
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -315,7 +360,7 @@ export function useStockEventPrint({
   const landing = () =>
     navigate({
       to: '/stock-management/stock-on-hand',
-      search: { mode: 'my', facilityId, programId },
+      search: { mode: homePair ? 'my' : 'supervised', facilityId, programId },
     });
   const print = usePrintReport({
     userId,
@@ -359,7 +404,7 @@ type StockEventEditorPageProps = {
 
 export function StockEventEditorPage(props: StockEventEditorPageProps) {
   const navigate = useNavigate();
-  const { homeFacility, program } = props.data;
+  const { homeFacility, program, homePair } = props.data;
   const copy = EVENT_KINDS[props.kind].print;
   return copy ? (
     <PrintableStockEventEditor {...props} copy={copy} />
@@ -369,7 +414,11 @@ export function StockEventEditorPage(props: StockEventEditorPageProps) {
       onSubmitted={() =>
         navigate({
           to: '/stock-management/stock-on-hand',
-          search: { mode: 'my', facilityId: homeFacility.id, programId: program.id },
+          search: {
+            mode: homePair ? 'my' : 'supervised',
+            facilityId: homeFacility.id,
+            programId: program.id,
+          },
         })
       }
     />
@@ -386,6 +435,7 @@ function PrintableStockEventEditor({
     userId,
     facilityId: homeFacility.id,
     programId: program.id,
+    homePair: props.data.homePair,
   });
   return (
     <>
@@ -399,7 +449,7 @@ function StockEventEditorContent({
   kind,
   defaultReasonId,
   kitUnpackReasonIds,
-  data: { homeFacility, program, canViewStock, canManageLots },
+  data: { homeFacility, program, canViewStock, canManageLots, homePair },
   search,
   onSubmitted,
 }: StockEventEditorPageProps & {
@@ -410,6 +460,7 @@ function StockEventEditorContent({
   return (
     <EventEditor
       kind={kind}
+      homePair={homePair}
       defaultReasonId={defaultReasonId}
       kitUnpackReasonIds={kitUnpackReasonIds}
       key={`${homeFacility.id}/${program.id}`}

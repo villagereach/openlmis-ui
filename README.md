@@ -50,6 +50,15 @@ Jenkins pushes `openlmismz/openlmis-ui:<version>`; pull request builds only buil
 versions are independent of core: bump `version` in `project.properties` to release, and note
 the core version it is built on.
 
+## Default stock reasons
+
+`DEFAULT_ISSUE_REASON_ID` and `DEFAULT_RECEIVE_REASON_ID` lock their event's Reason field to
+that reason and keep comments available. The app reads the configured reason by id, even when
+it is absent from the facility's assigned list. An unreadable id prevents the editor opening.
+Editable drafts adopt the configured reason and retain comments; submitted events stay unchanged.
+Without a configured id, the normal reason list remains available. Home downloads include the
+configured reasons for offline use.
+
 ## More
 
 The core [README](https://github.com/OpenLMIS/openlmis-ui#readme) covers environment

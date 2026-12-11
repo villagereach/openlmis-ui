@@ -34,6 +34,7 @@ import {
   fetchOrderableFulfills,
   fetchOrderablesByIds,
   fetchOrderablesByTradeItems,
+  fetchReason,
   fetchReasons,
   fetchTradeItemByGtin,
   fetchValidAssignments,
@@ -153,6 +154,7 @@ vi.mock('@/hooks/use-barcode-scan', () => ({
 vi.mock('@/features/reference-data/api/api', () => ({
   storedTimeZone: () => undefined,
   fetchReasons: vi.fn(),
+  fetchReason: vi.fn(),
   fetchTradeItemByGtin: vi.fn(async () => ({ id: 'trade' })),
   fetchValidReasons: vi.fn(),
   fetchValidAssignments: vi.fn(),
@@ -199,6 +201,7 @@ beforeEach(async () => {
   vi.mocked(waitForStockEventReceipt).mockReset().mockResolvedValue({ kind: 'queued' });
   scanningEnabled = false;
   vi.mocked(fetchEventStockCards).mockReset().mockResolvedValue([card, other]);
+  vi.mocked(fetchReason).mockReset().mockResolvedValue(reason);
   vi.mocked(fetchValidReasons)
     .mockReset()
     .mockResolvedValue([{ id: 'assignment', reason, hidden: false }]);
@@ -1275,8 +1278,8 @@ describe('EventEditor', () => {
 });
 
 it('waits for reasons before manual and scanned additions receive the default', async () => {
-  let finish!: (value: { id: string; reason: typeof reason; hidden: boolean }[]) => void;
-  vi.mocked(fetchValidReasons).mockReturnValueOnce(
+  let finish!: (value: typeof reason) => void;
+  vi.mocked(fetchReason).mockReturnValueOnce(
     new Promise((resolve) => {
       finish = resolve;
     }),
@@ -1299,7 +1302,7 @@ it('waits for reasons before manual and scanned additions receive the default', 
     );
   });
   expect(fetchTradeItemByGtin).not.toHaveBeenCalled();
-  await act(async () => finish([{ id: 'assignment', reason, hidden: false }]));
+  await act(async () => finish(reason));
   await waitFor(() => expect(scanningEnabled).toBe(true));
   await add(user);
   expect(screen.getByRole('combobox', { name: /^Reason, Aspirin/ })).toHaveTextContent('Lost');
@@ -1348,6 +1351,7 @@ afterEach(() => {
 });
 
 it('uses Issue stock eligibility for both the picker and scan resolver and preselects its configured transfer reason', async () => {
+  vi.mocked(fetchReason).mockResolvedValue({ ...reason, reasonCategory: 'TRANSFER' });
   const zero = {
     ...card,
     id: 'zero',

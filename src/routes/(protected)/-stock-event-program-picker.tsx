@@ -55,6 +55,7 @@ import { type Permissions, type ProgramGrant, programGrants } from '@/lib/permis
 import { type RouteWithRights, routeRights } from '@/lib/route-rights';
 import { homeStockPrograms } from '@/lib/stock-programs';
 import { TOUR_ANCHORS } from '@/lib/tour-anchors';
+import { SelvStockEventPicker } from '@/routes/(protected)/-selv-stock-event-picker';
 
 export async function loadStockEventPrograms(
   queryClient: QueryClient,
@@ -137,7 +138,8 @@ type PickerProps = {
   userId: string;
   permissions: Permissions;
 } & (
-  | { kind: ConfiguredEventKind; editorLink: (programId: string) => ReactElement }
+  | { kind: Exclude<ConfiguredEventKind, 'unpack'> }
+  | { kind: 'unpack'; editorLink: (programId: string) => ReactElement }
   | {
       copy: PickerCopy;
       right: string;
@@ -155,6 +157,7 @@ export function StockEventProgramPicker(props: PickerProps) {
   const { userId, permissions } = props;
   const { t } = useTranslation();
   const copy = pickerCopy(props);
+  if ('kind' in props && props.kind !== 'unpack') return <SelvStockEventPicker {...props} />;
   return (
     <Workspace width="narrow">
       <ProgramsHeader userId={userId} copy={copy} />
@@ -335,6 +338,8 @@ function ProgramsError({ error, reset }: ErrorComponentProps) {
 export function StockEventProgramsPending(source: PickerSource) {
   const { t } = useTranslation();
   const copy = pickerCopy(source);
+  if ('kind' in source && source.kind !== 'unpack')
+    return <SelvStockEventPicker kind={source.kind} />;
   return (
     <Workspace width="narrow">
       <ProgramsHeader copy={copy} />

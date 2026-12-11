@@ -9,6 +9,7 @@ import { useLoginData } from '@/features/auth/store/login-data';
 import {
   deploymentTimeZoneOptions,
   homeFacilityOptions,
+  stockPickerFacilitiesOptions,
   userProgramsOptions,
   userRecordOptions,
 } from '@/features/reference-data/api/queries';
@@ -87,6 +88,9 @@ it.each([
           rights: permissions,
         }),
       );
+    client.setQueryData(stockPickerFacilitiesOptions(online).queryKey, [
+      { id: 'f', code: 'F', name: 'Clinic', active: true },
+    ]);
     client.setQueryData(deploymentTimeZoneOptions().queryKey, { zone: 'UTC', read: true });
     renderPage(
       <I18nextProvider i18n={language}>
@@ -94,7 +98,6 @@ it.each([
           userId="u"
           permissions={parsePermissions(permissions)}
           kind={kind}
-          editorLink={() => <a href="/edit">Edit</a>}
         />
       </I18nextProvider>,
       { queryClient: client },
@@ -110,12 +113,12 @@ it.each([
         expect(label.tagName).toBe('STRONG');
     for (const link of screen.getAllByRole('link', { name: 'Offline Events' }))
       expect(link).toHaveAttribute('href', '/offline-events');
-    const action = await screen.findByRole('link', { name: 'Edit' });
+    const action = await screen.findByRole('button', { name: 'Search' });
     if (online) {
-      expect(action).not.toHaveAttribute('aria-disabled', 'true');
+      expect(action).toBeEnabled();
       expect(screen.queryByText('Not Available Offline')).not.toBeInTheDocument();
     } else {
-      expect(action).toHaveAttribute('aria-disabled', 'true');
+      expect(action).toBeDisabled();
       const reason =
         en[
           view
@@ -124,7 +127,7 @@ it.each([
         ];
       await waitFor(() => expect(action).toHaveAccessibleDescription(reason));
       expect(screen.getByText(reason)).not.toHaveClass('sr-only');
-      expect(screen.getByText('Not Downloaded')).toBeInTheDocument();
+
       if (!view) return;
       await act(async () => {
         await getLocalDb()
@@ -152,7 +155,7 @@ it.each([
             en['stock-programs.older-download-description'],
           ),
         );
-        expect(action).toHaveAttribute('aria-disabled', 'true');
+        expect(action).toBeDisabled();
         await act(async () => {
           await getLocalDb().table(LOCAL_TABLES.homeStockDownloads).update(['f', 'p'], {
             formatVersion: 6,
@@ -167,7 +170,7 @@ it.each([
             en['stock-programs.catalog-missing-description'],
           ),
         );
-        expect(action).toHaveAttribute('aria-disabled', 'true');
+        expect(action).toBeDisabled();
         await act(async () => {
           await getLocalDb().table(LOCAL_TABLES.receiveCatalogDownloads).put({
             facilityId: 'f',
@@ -186,12 +189,7 @@ it.each([
           });
         });
       }
-      await waitFor(() =>
-        expect(screen.getByRole('link', { name: 'Edit' })).not.toHaveAttribute(
-          'aria-disabled',
-          'true',
-        ),
-      );
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Search' })).toBeEnabled());
       expect(screen.queryByText('Not Available Offline')).not.toBeInTheDocument();
     }
   },

@@ -1,6 +1,7 @@
 import type { AxiosRequestConfig } from 'axios';
 import type { ValidAssignment } from '@/components/valid-assignments/types';
 import {
+  fetchReason,
   fetchTradeItemsByIds,
   fetchValidAssignments,
   fetchValidReasons,
@@ -8,6 +9,7 @@ import {
 import type {
   LotSummary,
   Orderable,
+  Reason,
   TradeItem,
   ValidReasonAssignment,
 } from '@/features/reference-data/lib/types';
@@ -16,6 +18,7 @@ import {
   readEventStockCards,
 } from '@/features/stock-events/api/stock-card-reader';
 import { downloadReader } from '@/features/stock-events/lib/download-read';
+import { configuredEventReasonIds } from '@/features/stock-events/lib/selv-event-policy';
 import { LOCAL_TABLES } from '@/integrations/local-db';
 import { LocalDataUnavailableError, onlineOrDevice } from '@/lib/local-data';
 import { requireOwnedRecord } from '@/lib/local-records';
@@ -51,6 +54,7 @@ export type HomeStockBundle = HomeStockScope & {
   summaries?: HomeStockSummary[];
   products?: Orderable[];
   reasons: ValidReasonAssignment[];
+  configuredReasons?: Reason[];
   tradeItems: TradeItem[];
   identities: { id: string; versionNumber: number }[];
 };
@@ -139,18 +143,23 @@ async function fetchBundle(
           ),
         )
       : [];
-  const [{ cards, identities, summaries, products }, reasons, destinations, sources] =
-    await Promise.all([
-      readEventStockCards(filter, config, read),
-      read(() =>
-        fetchValidReasons(
-          { program: filter.programId, facilityType: filter.facilityTypeId },
-          config,
-        ),
-      ),
-      assignments('validDestinations'),
-      assignments('validSources'),
-    ]);
+  const [
+    { cards, identities, summaries, products },
+    reasons,
+    destinations,
+    sources,
+    configuredReasons,
+  ] = await Promise.all([
+    readEventStockCards(filter, config, read),
+    read(() =>
+      fetchValidReasons({ program: filter.programId, facilityType: filter.facilityTypeId }, config),
+    ),
+    assignments('validDestinations'),
+    assignments('validSources'),
+    counterparties
+      ? Promise.all(configuredEventReasonIds().map((id) => read(() => fetchReason(id, config))))
+      : [],
+  ]);
   check();
   const productIds = new Set(products.map((product) => product.id));
   if (summaries.some((summary) => !summary.orderable?.id || !productIds.has(summary.orderable.id)))
@@ -187,6 +196,16 @@ async function fetchBundle(
     ...(counterparties
       ? { destinations: snapshotAssignments(destinations), sources: snapshotAssignments(sources) }
       : {}),
+    configuredReasons: configuredReasons.map(
+      ({ id, name, reasonType, reasonCategory, isFreeTextAllowed, tags }) => ({
+        id,
+        name,
+        reasonType,
+        reasonCategory,
+        isFreeTextAllowed,
+        tags: [...tags],
+      }),
+    ),
     cards: hydrated,
     summaries: summaries.map((summary) => ({
       orderable: { id: summary.orderable.id },

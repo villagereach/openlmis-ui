@@ -6,6 +6,7 @@ import {
   type HomeStockFormat,
   type HomeStockScope,
 } from '@/features/stock-events/lib/home-stock-bundle';
+import { configuredEventReasonIds } from '@/features/stock-events/lib/selv-event-policy';
 import { LOCAL_TABLES } from '@/integrations/local-db';
 import {
   type DownloadAcceptance,
@@ -24,7 +25,12 @@ const acceptsMinimum =
     HOME_STOCK_FORMATS.includes(record.formatVersion) &&
     record.formatVersion >= minimum &&
     (minimum < 5 || (Array.isArray(record.summaries) && Array.isArray(record.products))) &&
-    (minimum < 6 || (Array.isArray(record.destinations) && Array.isArray(record.sources)));
+    (minimum < 6 ||
+      (Array.isArray(record.destinations) &&
+        Array.isArray(record.sources) &&
+        configuredEventReasonIds().every((id) =>
+          record.configuredReasons?.some((reason) => reason.id === id),
+        )));
 
 export const HOME_STOCK_ACCEPTANCE: Record<
   HomeStockFormat,

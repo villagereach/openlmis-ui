@@ -535,8 +535,9 @@ Follow `src/routes/(protected)/_protected.administration.users.tsx` for server-p
   page opens at its first card below the header; filters and past-end clamps never request a
   scroll. Confirm Reversal cards collapse behind `CardToggleBand`, showing the stock change in
   the band; every card starts collapsed and the dialog's cards have no shadow.
-  Stock program pickers for Issue, Receive, Adjustments, Unpack and Physical Inventory use one
-  card per program, with program and action in the band; Physical Inventory adds a Status row.
+  SELV Issue, Receive and Adjustments use `FacilityProgramSelector`; Search opens the selected
+  facility/program editor. This differs from core's per-program cards. Physical Inventory keeps
+  one card per program with program and action in the band and a Status row.
   Issue, Receive, Adjustments and Unpack editors use one card per line, with the product label
   and Remove trash button in the band. `productLabel` from
   `src/features/reference-data/lib/products.ts` formats `name - displayUnit`; bands append `(code)`.
@@ -875,6 +876,8 @@ home facility, user programs, all facilities and page grants, following legacy:
 - My Facility offers home programs; Supervised offers programs granted away from home,
   then those programs' facilities, home included. Routes pass the required right's grants;
   the picker imports no auth.
+- SELV stock event Search opens a facility/program path. Availability callbacks receive both
+  program and facility so a ready home program never enables its supervised pair offline.
 - Keep edits as a draft until Search writes `mode`, `programId` and `facilityId` to the URL.
   Hide results that no longer match the draft.
 - Refuse linked selections the picker cannot offer (`validSelection`); leave unavailable
@@ -1195,7 +1198,11 @@ Keep business data in Dexie, server cache in Query and app assets in the service
   reconcile through GET before another write; requisition writes have no client timeout.
   Close never discards edits; Update remains explicit and confirmed. Store baseline comment/date
   values for unsynced draft counting; register feature counters through route composition.
-- Enable downloads/drafts through kind policy. Use the shared revisioned draft store and serial
+- SELV supervised stock events are online only: direct POST, no device drafts or bundles.
+  Home pairs require the home facility and a home stock program, independent of picker mode.
+  Configured Issue/Receive reasons lock editable lines and keep comments. Home bundles include
+  those reasons; missing configured reasons make them outdated. Frozen events stay unchanged.
+- Enable downloads/drafts through kind and pair policy. Use the shared revisioned draft store and serial
   writer; inventory supplies revision-aware write/clear callbacks. Stage immediately for leave
   protection; announce a save only after commit. Failed saves remain visible during retries.
 - Enforce one editing draft per kind/facility/program. Compare id/revision on durable transitions;

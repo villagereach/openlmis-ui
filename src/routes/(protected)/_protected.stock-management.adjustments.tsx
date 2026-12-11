@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from '@tanstack/react-router';
+import { createFileRoute } from '@tanstack/react-router';
 import { EVENT_KINDS } from '@/features/stock-events/lib/event-kinds';
 import {
   loadStockEventPrograms,
@@ -14,13 +14,5 @@ export const Route = createFileRoute('/(protected)/_protected/stock-management/a
 });
 
 function ProgramsPage() {
-  return (
-    <StockEventProgramPicker
-      {...Route.useLoaderData()}
-      kind="adjustment"
-      editorLink={(programId) => (
-        <Link params={{ programId }} to="/stock-management/adjustments/$programId" />
-      )}
-    />
-  );
+  return <StockEventProgramPicker {...Route.useLoaderData()} kind="adjustment" />;
 }

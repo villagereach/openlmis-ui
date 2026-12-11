@@ -3744,6 +3744,7 @@
   "selv.shipment.truckRegistration": "رقم تسجيل الشاحنة",
   "selv.shipment.volumesCount": "عدد الطرود",
   "selv.stock-adjustment.editor-title": "{facility} - {program}",
+  "selv.stock-events.supervised-online": "تتطلب حركات المخزون في المرافق الخاضعة للإشراف اتصالاً بالإنترنت.",
   "selv.stock-issue.editor-title": "{facility} - {program}",
   "selv.stock-receive.editor-title": "{facility} - {program}",
   "service-accounts.actions": "الإجراءات",

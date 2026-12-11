@@ -3744,6 +3744,7 @@
   "selv.shipment.truckRegistration": "Matrícula Del Camión",
   "selv.shipment.volumesCount": "Número De Bultos",
   "selv.stock-adjustment.editor-title": "{facility} - {program}",
+  "selv.stock-events.supervised-online": "Los movimientos de existencias en establecimientos supervisados necesitan conexión.",
   "selv.stock-issue.editor-title": "{facility} - {program}",
   "selv.stock-receive.editor-title": "{facility} - {program}",
   "service-accounts.actions": "Acciones",

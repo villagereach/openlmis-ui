@@ -7,7 +7,7 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AxiosError, AxiosHeaders } from 'axios';
 import { useState } from 'react';
@@ -1134,12 +1134,13 @@ it('refreshes Add Products after a duplicate lot refusal so the existing lot can
   };
   const add = await openLotPicker();
   await user.click(screen.getByRole('option', { name: 'physical-inventory.add-new-lot' }));
-  await user.type(
-    within(add).getByRole('textbox', { name: 'physical-inventory.new-lot-code' }),
-    'New Batch',
-  );
+  fireEvent.change(within(add).getByRole('textbox', { name: 'physical-inventory.new-lot-code' }), {
+    target: { value: 'New Batch' },
+  });
   await user.click(within(add).getByRole('button', { name: 'stock-events.add' }));
-  await user.type(within(add).getByRole('textbox', { name: 'stock-events.field-of' }), '1');
+  fireEvent.change(within(add).getByRole('textbox', { name: 'stock-events.field-of' }), {
+    target: { value: '1' },
+  });
   await user.click(within(add).getByRole('button', { name: 'physical-inventory.add-items' }));
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   await user.click(screen.getByRole('button', { name: 'physical-inventory.save' }));
