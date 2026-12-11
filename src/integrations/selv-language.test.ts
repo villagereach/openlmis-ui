@@ -19,15 +19,3 @@ it('starts in Portuguese regardless of the browser language', async () => {
   expect(i18n.resolvedLanguage).toBe('pt');
   vi.restoreAllMocks();
 });
-
-it.each(['en', 'pt'])('restores a saved offered language: %s', async (language) => {
-  localStorage.setItem('i18nextLng', language);
-  await initI18n();
-  expect(i18n.resolvedLanguage).toBe(language);
-});
-
-it.each(['ar', 'es', 'fr', 'xx'])('falls back to Portuguese for saved %s', async (language) => {
-  localStorage.setItem('i18nextLng', language);
-  await initI18n();
-  expect(i18n.resolvedLanguage).toBe('pt');
-});

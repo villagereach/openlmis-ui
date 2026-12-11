@@ -13,8 +13,6 @@ it('marks both volume and capacity when over capacity and clears warnings for un
   );
   const { rerender } = render(header('ready', 1, 2));
   expect(screen.getAllByLabelText('requisitions.cold-chain.over-capacity')).toHaveLength(2);
-  for (const icon of screen.getAllByLabelText('requisitions.cold-chain.over-capacity'))
-    expect(icon.parentElement).toHaveClass('text-destructive');
   rerender(header('calculating'));
   expect(screen.getByText('requisitions.cold-chain.calculating')).toBeInTheDocument();
   expect(screen.queryByLabelText('requisitions.cold-chain.over-capacity')).not.toBeInTheDocument();

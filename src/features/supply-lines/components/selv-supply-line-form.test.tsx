@@ -65,18 +65,14 @@ it('keeps Program read-only on edit and sends node identity with the changed des
   );
   await waitFor(() => expect(onClose).toHaveBeenCalled());
 });
-it('requires the three references before creating', async () => {
-  renderPage(<SelvSupplyLineFormDialog target="new" onClose={vi.fn()} />);
+it('creates a line from the chosen references without a save confirmation', async () => {
+  const onClose = vi.fn();
+  renderPage(<SelvSupplyLineFormDialog target="new" onClose={onClose} />);
   const user = userEvent.setup();
   await screen.findByRole('combobox', { name: /supply-lines.program/ });
   await user.click(screen.getByRole('button', { name: 'selv-admin.save' }));
   expect(await screen.findAllByText('selv-admin.required')).toHaveLength(3);
   expect(saveSupplyLine).not.toHaveBeenCalled();
-});
-it('creates a line from the chosen references without a save confirmation', async () => {
-  const onClose = vi.fn();
-  renderPage(<SelvSupplyLineFormDialog target="new" onClose={onClose} />);
-  const user = userEvent.setup();
   await user.click(await screen.findByRole('combobox', { name: /supply-lines.program/ }));
   await user.click(await screen.findByRole('option', { name: 'Program' }));
   await user.click(await screen.findByRole('combobox', { name: /supply-lines.supervisory-node/ }));

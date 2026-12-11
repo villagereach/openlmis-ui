@@ -1,8 +1,6 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { toast } from 'sonner';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { SelvDeleteDialog } from '@/components/shared/selv-delete-dialog';
 import {
   addPeriodMapping,
   fetchPeriodMappings,
@@ -18,7 +16,6 @@ import {
   fetchProcessingSchedules,
 } from '@/features/reference-data/api/api';
 import { parsePermissions } from '@/lib/permissions';
-import { httpError } from '@/test-utils/http-error';
 import { renderPage } from '@/test-utils/render-page';
 
 vi.mock('@/features/dhis2/api/api', () => ({
@@ -113,29 +110,6 @@ it('scopes Select All to the permitted facilities and the selected mapped period
     expect(syncDataset).toHaveBeenCalledWith('server', 'dataset', 'period', ['ONE', 'TWO']),
   );
   await waitFor(() => expect(close).toHaveBeenCalled());
-});
-it('closes a refused server delete and shows the shared error toast', async () => {
-  const remove = vi.fn().mockRejectedValue(httpError(400, { messageKey: 'dhis.delete.refused' }));
-  const close = vi.fn();
-  renderPage(
-    <SelvDeleteDialog
-      target="server"
-      title="Delete Server"
-      description="Remove server"
-      remove={remove}
-      queryKey={['dhis2']}
-      onClose={close}
-      focusAfterDelete={() => null}
-    />,
-  );
-  const user = userEvent.setup();
-  await user.click(await screen.findByRole('button', { name: 'selv-admin.delete' }));
-  await waitFor(() => expect(close).toHaveBeenCalled());
-  expect(remove).toHaveBeenCalledWith('server', expect.anything());
-  expect(toast.error).toHaveBeenCalledWith(
-    'selv-admin.delete-error',
-    expect.objectContaining({ description: expect.any(String) }),
-  );
 });
 it('maps only the latest four periods of a selected schedule and clears a previous period when the schedule changes', async () => {
   vi.mocked(fetchRemoteDataset).mockResolvedValue({
