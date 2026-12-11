@@ -16,7 +16,6 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { RIGHTS } from '@/features/auth/lib/rights';
 import { fetchPhysicalInventoryReport } from '@/features/stock-events/api/physical-inventory-api';
 import { physicalInventoryHistoryOptions } from '@/features/stock-events/api/physical-inventory-queries';
 import { inventoryFormats } from '@/features/stock-events/lib/physical-inventory-format';
@@ -26,6 +25,7 @@ import { useCardLayout } from '@/hooks/use-card-view';
 import { usePrintReport } from '@/hooks/use-print-report';
 import { orEmpty } from '@/lib/empty-value';
 import { openReport } from '@/lib/open-report';
+import { RIGHTS } from '@/lib/rights';
 
 type Props = {
   programs: readonly { id: string; label: string }[];

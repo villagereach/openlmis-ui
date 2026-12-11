@@ -3838,6 +3838,7 @@
   "selv-admin.save": "Enregistrer",
   "selv-admin.saved": "Modifications enregistrées",
   "selv-admin.saved-description": "Les modifications ont été enregistrées.",
+  "selv.batch.approve-failed": "Approbation impossible",
   "selv.batch.choose": "Choisissez un programme et une période, puis cliquez sur Rechercher.",
   "selv.batch.cost": "Coût",
   "selv.batch.description": "Consultez les totaux par district et approuvez les réquisitions d’un programme et d’une période.",

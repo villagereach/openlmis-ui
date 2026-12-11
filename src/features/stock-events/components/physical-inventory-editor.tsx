@@ -734,7 +734,7 @@ function InventoryDraftRows({
   const hasFilters = search.keyword || search.includeInactive;
   const pending = mutation.isPending || busy || submitted || orphaned;
   const pageLines = useMemo(() => page.groups.flatMap((group) => group.lines), [page.groups]);
-  const selection = useSelvInventorySelection(pageLines, pending);
+  const selection = useSelvInventorySelection(filtered, pageLines, pending);
   const editor = useMemo(
     () => ({
       form,

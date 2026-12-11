@@ -3838,6 +3838,7 @@
   "selv-admin.save": "Guardar",
   "selv-admin.saved": "Alterações guardadas",
   "selv-admin.saved-description": "As alterações foram guardadas.",
+  "selv.batch.approve-failed": "Não Foi Possível Aprovar",
   "selv.batch.choose": "Seleccione um programa e período e clique em Pesquisar.",
   "selv.batch.cost": "Custo",
   "selv.batch.description": "Consulte os totais por distrito e aprove as requisições de um programa e período.",

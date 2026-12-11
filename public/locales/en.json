@@ -3838,6 +3838,7 @@
   "selv-admin.save": "Save",
   "selv-admin.saved": "Changes Saved",
   "selv-admin.saved-description": "The changes have been saved.",
+  "selv.batch.approve-failed": "Could Not Approve",
   "selv.batch.choose": "Choose a program and period, then press Search.",
   "selv.batch.cost": "Cost",
   "selv.batch.description": "Review district totals and approve requisitions for a program and period.",

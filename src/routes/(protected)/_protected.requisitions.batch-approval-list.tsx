@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { ErrorFallback } from '@/components/app-shell/error-fallback';
 import { QueryBoundary } from '@/components/app-shell/query-boundary';
-import { DataTableHeaderLabel } from '@/components/data-table/data-table';
+import { DataTableEmpty, DataTableHeaderLabel } from '@/components/data-table/data-table';
 import { useAppForm } from '@/components/form/form';
 import { SelectorFrame } from '@/components/pickers/facility-program-selector/facility-program-selector';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -141,10 +141,15 @@ function useSummaryApproval() {
   const mutation = useSessionMutation({
     mutationFn: (ids: string[]) => approveSelvSummary(queryClient, ids),
     onSuccess: ({ succeeded, failed, copyFailure }) => {
-      if (copyFailure) toast.warning(t('requisitions.offline.unavailable-description'));
+      if (copyFailure)
+        toast.warning(t('requisitions.offline.unavailable-label'), {
+          description: t('requisitions.offline.unavailable-description'),
+        });
       setFailures(failed);
       if (succeeded.length)
-        toast.success(t('requisitions.batch.approved', { count: succeeded.length }));
+        toast.success(t('requisitions.batch.approved', { count: succeeded.length }), {
+          description: t('requisitions.batch.approved-description'),
+        });
     },
     onSettled: () => {
       running.current = false;
@@ -152,7 +157,7 @@ function useSummaryApproval() {
     onError: (error) => {
       reportApiError(error);
       const description = apiErrorText(error, 'error.description', t, { write: true });
-      if (description !== null) toast.error(description);
+      if (description !== null) toast.error(t('selv.batch.approve-failed'), { description });
     },
   });
   return {
@@ -315,7 +320,13 @@ function DistrictSummary({
         </Alert>
       )}
       <div ref={layout.measure} data-tour={TOUR_ANCHORS.selvBatchSummary}>
-        {layout.cards ? (
+        {data.rows.length === 0 ? (
+          <DataTableEmpty
+            icon={<ClipboardCheckIcon />}
+            title={t('requisitions.approve.empty')}
+            description={t('requisitions.approve.empty-description')}
+          />
+        ) : layout.cards ? (
           <SelvSummaryCards
             requisitionIds={data.summary.districtRequisitionIds}
             data={data}

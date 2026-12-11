@@ -3838,6 +3838,7 @@
   "selv-admin.save": "حفظ",
   "selv-admin.saved": "تم حفظ التغييرات",
   "selv-admin.saved-description": "تم حفظ التغييرات.",
+  "selv.batch.approve-failed": "تعذرت الموافقة",
   "selv.batch.choose": "اختر برنامجًا وفترة، ثم اضغط على بحث.",
   "selv.batch.cost": "التكلفة",
   "selv.batch.description": "راجع إجماليات المقاطعات ووافق على طلبات برنامج وفترة.",

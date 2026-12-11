@@ -19,12 +19,16 @@ const columns = helper.columns([
   ),
 ]);
 
-export function useSelvInventorySelection(lines: InventoryLine[], disabled: boolean) {
+export function useSelvInventorySelection(
+  lines: InventoryLine[],
+  pageLines: InventoryLine[],
+  disabled: boolean,
+) {
   const [rowSelection, onRowSelectionChange] = useState<RowSelectionState>({});
   const table = useTable({
     features: dataTableFeatures,
     columns,
-    data: lines,
+    data: pageLines,
     getRowId: (line) => line.key,
     manualPagination: true,
     enableRowSelection: (row) => !disabled && canDeactivateInventoryLine(row.original, true),
