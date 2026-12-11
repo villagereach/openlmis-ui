@@ -105,12 +105,9 @@ export function DhisListPage({
   const view = useCardView(columns, `dhis2-${level}-columns`);
   const focus = useRef<HTMLDivElement>(null);
   const cache = useQueryClient();
-  const deleteName =
-    cache
-      .getQueryData(dhisListOptions(level, serverId, datasetId).queryKey)
-      ?.find((row) => row.id === search.remove)?.name ??
-    search.remove ??
-    '';
+  const deleteName = cache
+    .getQueryData(dhisListOptions(level, serverId, datasetId).queryKey)
+    ?.find((row) => row.id === search.remove)?.name;
 
   const remove = (id: string) =>
     level === 'servers'
@@ -134,6 +131,7 @@ export function DhisListPage({
     search,
     permissions,
     onSearchChange,
+    clampPage: (page: number | undefined) => updateSearch({ page }, true),
     columnVisibility: view.columnView.visibility,
     cards: view.cards,
     openDialog,
@@ -249,7 +247,11 @@ export function DhisListPage({
       />
       <SelvDeleteDialog
         target={search.remove}
-        title={t('dhis2.delete-title', { name: deleteName })}
+        title={
+          deleteName
+            ? t('dhis2.delete-title', { name: deleteName })
+            : t('dhis2.delete-title-unnamed')
+        }
         description={t('dhis2.delete-description')}
         remove={remove}
         queryKey={queryKeys.dhis2.all}
@@ -267,6 +269,7 @@ type TableProps = {
   search: DhisSearch;
   permissions: Permissions;
   onSearchChange: SearchChange<DhisSearch>;
+  clampPage: (page: number | undefined) => void;
   columnVisibility: ColumnVisibilityState;
   cards: boolean;
   openDialog: (patch: Partial<DhisSearch>) => void;
@@ -289,6 +292,7 @@ function DhisTable({
     search,
     permissions,
     onSearchChange,
+    clampPage,
     columnVisibility,
     cards,
     openDialog,
@@ -345,8 +349,8 @@ function DhisTable({
   const { pageIndex, pageSize } = toPaginationState(search);
   const last = Math.max(1, Math.ceil(filtered.length / pageSize));
   useEffect(() => {
-    if (!loading && pageIndex >= last) onSearchChange({ page: last > 1 ? last : undefined }, true);
-  }, [loading, pageIndex, last, onSearchChange]);
+    if (!loading && pageIndex >= last) clampPage(last > 1 ? last : undefined);
+  }, [loading, pageIndex, last, clampPage]);
   const { pageStart, searchState } = usePagedTableSearch({
     search,
     cards,

@@ -618,6 +618,7 @@
   "dhis2.day": "اليوم",
   "dhis2.delete-description": "سيؤدي هذا إلى حذف الإعداد المحدد وعمليات الربط المرتبطة به. لا يمكن التراجع عن ذلك.",
   "dhis2.delete-title": "حذف {name}؟",
+  "dhis2.delete-title-unnamed": "حذف الإعداد؟",
   "dhis2.dhis-period": "فترة DHIS2",
   "dhis2.duplicate-name": "يوجد ربط بهذا الاسم بالفعل.",
   "dhis2.edit-server": "تعديل الخادم",

@@ -618,6 +618,7 @@
   "dhis2.day": "Dia",
   "dhis2.delete-description": "Esta ação elimina a configuração selecionada e as associações relacionadas. Não é possível anular esta ação.",
   "dhis2.delete-title": "Eliminar {name}?",
+  "dhis2.delete-title-unnamed": "Eliminar a configuração?",
   "dhis2.dhis-period": "Período DHIS2",
   "dhis2.duplicate-name": "Já existe uma associação com este nome.",
   "dhis2.edit-server": "Editar servidor",

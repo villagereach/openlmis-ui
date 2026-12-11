@@ -618,6 +618,7 @@
   "dhis2.day": "Day",
   "dhis2.delete-description": "This removes the selected configuration and its associated mappings. This cannot be undone.",
   "dhis2.delete-title": "Delete {name}?",
+  "dhis2.delete-title-unnamed": "Delete Configuration?",
   "dhis2.dhis-period": "DHIS2 Period",
   "dhis2.duplicate-name": "A mapping with this name already exists.",
   "dhis2.edit-server": "Edit Server",

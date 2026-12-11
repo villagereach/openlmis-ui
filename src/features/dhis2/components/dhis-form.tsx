@@ -87,6 +87,9 @@ export function DhisForm({
     validators: { onDynamic: schema },
     onSubmit: ({ value }) => save.mutateAsync(value, { onSuccess: onDone }).catch(() => undefined),
   });
+  const saveError = save.isError
+    ? apiErrorText(save.error, 'error.description', t, { write: true })
+    : null;
   return (
     <FormDialogForm onSubmit={form.handleSubmit}>
       <FormDialogHeader>
@@ -94,12 +97,7 @@ export function DhisForm({
         <FormDialogDescription>{t('dhis2.form-description')}</FormDialogDescription>
       </FormDialogHeader>
       <FormDialogBody>
-        {save.isError && (
-          <ErrorAlert
-            title={t('error.title')}
-            description={apiErrorText(save.error, 'error.description', t, { write: true })}
-          />
-        )}
+        {saveError !== null && <ErrorAlert title={t('error.title')} description={saveError} />}
         <FieldGroup>
           <form.Subscribe selector={(state) => state.values}>
             {(values) =>

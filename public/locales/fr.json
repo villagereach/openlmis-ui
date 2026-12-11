@@ -618,6 +618,7 @@
   "dhis2.day": "Jour",
   "dhis2.delete-description": "Cette action supprime la configuration sélectionnée et ses correspondances. Elle est irréversible.",
   "dhis2.delete-title": "Supprimer {name} ?",
+  "dhis2.delete-title-unnamed": "Supprimer la configuration ?",
   "dhis2.dhis-period": "Période DHIS2",
   "dhis2.duplicate-name": "Une correspondance porte déjà ce nom.",
   "dhis2.edit-server": "Modifier le serveur",
