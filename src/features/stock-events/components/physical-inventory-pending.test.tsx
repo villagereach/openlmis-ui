@@ -84,7 +84,7 @@ it('keeps loading controls and footer actions disabled with the chosen grid colu
     </QueryClientProvider>,
   );
   for (const name of [
-    'physical-inventory.delete',
+    'selv.physical-inventory.delete-draft',
     'physical-inventory.save',
     'stock-events.submit',
     'physical-inventory.add-product',

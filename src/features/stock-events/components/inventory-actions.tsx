@@ -507,7 +507,7 @@ export function InventoryActions(props: Props) {
             aria-description={deleteReason}
             onClick={() => openConfirm('delete')}
           >
-            {t('physical-inventory.delete')}
+            {t('selv.physical-inventory.delete-draft')}
           </Button>
         </ActionTooltip>
         <div
@@ -580,7 +580,9 @@ export function InventoryActions(props: Props) {
           <FormDialogHeader>
             <FormDialogTitle>
               {t(
-                confirmType === 'delete' ? 'physical-inventory.delete' : 'physical-inventory.save',
+                confirmType === 'delete'
+                  ? 'selv.physical-inventory.delete-draft'
+                  : 'physical-inventory.save',
               )}
             </FormDialogTitle>
             <FormDialogDescription>
@@ -597,7 +599,9 @@ export function InventoryActions(props: Props) {
             </FormDialogCancel>
             <FormDialogSubmit pending={mutation.isPending}>
               {t(
-                confirmType === 'delete' ? 'physical-inventory.delete' : 'physical-inventory.save',
+                confirmType === 'delete'
+                  ? 'selv.physical-inventory.delete-draft'
+                  : 'physical-inventory.save',
               )}
             </FormDialogSubmit>
           </FormDialogFooter>

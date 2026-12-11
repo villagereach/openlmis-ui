@@ -1505,7 +1505,7 @@ function RequisitionBody({
             });
             const page =
               Math.floor(
-                lines.findIndex((model) => model.line.id === target.id) / (search.detailSize ?? 10),
+                lines.findIndex((model) => model.line.id === target.id) / (search.detailSize ?? 25),
               ) + 1;
             void router
               .navigate({

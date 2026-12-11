@@ -1,20 +1,9 @@
-import { createFileRoute } from '@tanstack/react-router';
-import { requireRouteRights } from '@/features/auth/lib/access';
-import { RIGHTS } from '@/features/auth/lib/rights';
-import { oneNetworkStatusOptions } from '@/features/one-network/api/queries';
-import {
-  OneNetworkIntegration,
-  OneNetworkIntegrationPending,
-} from '@/features/one-network/components/one-network-integration';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 
 export const Route = createFileRoute(
   '/(protected)/_protected/administration/one-network-integration',
 )({
-  staticData: { rights: [RIGHTS.systemSettingsManage] },
-  loader: async ({ route, context: { queryClient } }) => {
-    await requireRouteRights(queryClient, route);
-    void queryClient.prefetchQuery(oneNetworkStatusOptions());
+  beforeLoad: () => {
+    throw redirect({ to: '/home' });
   },
-  pendingComponent: OneNetworkIntegrationPending,
-  component: OneNetworkIntegration,
 });

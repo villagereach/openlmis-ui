@@ -15,6 +15,9 @@ const openRoutes = new Set([
   '/profile/notifications',
 ]);
 const redirects = new Set([
+  '/administration/one-network-integration',
+  '/stock-management/unpack',
+  '/stock-management/unpack/$programId',
   '/administration/rejection-reason-categories/$id',
   '/administration/rejection-reasons/$id',
 ]);
@@ -48,7 +51,6 @@ it('resolves live menu links and account links to routes', () => {
     '/stock-management/adjustments',
     '/stock-management/issue',
     '/stock-management/receive',
-    '/stock-management/unpack',
   ]) {
     expect(livePaths).toContain(to);
   }
@@ -209,12 +211,10 @@ it.each([
   ['/administration/reasons', [RIGHTS.stockCardLineItemReasonsManage], RIGHTS.stockAdjust],
   ['/administration/system-notifications', [RIGHTS.systemNotificationsManage], RIGHTS.usersManage],
   ['/administration/lots', [RIGHTS.lotsManage], RIGHTS.orderablesManage],
-  ['/administration/one-network-integration', [RIGHTS.systemSettingsManage], RIGHTS.usersManage],
   ['/reports', [RIGHTS.reportsView], RIGHTS.usersManage],
   ['/stock-management/adjustments', [RIGHTS.stockAdjust], RIGHTS.stockCardsView],
   ['/stock-management/issue', [RIGHTS.stockAdjust], RIGHTS.stockCardsView],
   ['/stock-management/receive', [RIGHTS.stockAdjust], RIGHTS.stockCardsView],
-  ['/stock-management/unpack', [RIGHTS.stockAdjust], RIGHTS.stockCardsView],
   ['/stock-management/physical-inventory', [RIGHTS.stockInventoriesEdit], RIGHTS.stockCardsView],
   [
     '/orders/fulfillment/$orderId',

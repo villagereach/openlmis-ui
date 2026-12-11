@@ -48,7 +48,7 @@ export function AuthPage({ title, children }: { title: string; children: ReactNo
 export function AuthHeader({ children }: { children: ReactNode }) {
   return (
     <CardHeader align="center">
-      <Logo className="mx-auto h-12" />
+      <Logo className="mx-auto h-12" slot="auth" />
       {children}
     </CardHeader>
   );

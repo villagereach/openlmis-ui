@@ -67,7 +67,7 @@ const channel = () => screen.getByRole('combobox', { name: /profile.notification
 describe('NotificationSettings', () => {
   it('switches a digest to email, the only channel digests go by', async () => {
     const { user } = await renderSettings();
-    expect(channel()).toHaveTextContent('profile.notifications.sms');
+    expect(channel()).toHaveTextContent('SMS');
 
     await user.click(digestSwitch());
 

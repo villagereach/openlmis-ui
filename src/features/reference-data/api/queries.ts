@@ -28,6 +28,7 @@ import {
   fetchOrderablesByTradeItems,
   fetchOrganizations,
   fetchProcessingPeriod,
+  fetchProcessingPeriods,
   fetchProcessingSchedules,
   fetchProgramLookup,
   fetchPrograms,
@@ -49,6 +50,7 @@ import {
   fetchValidReasons,
   type OrderableIdentity,
   type OrderableSearch,
+  type ProcessingPeriodsFilter,
   type SupervisedFacilitiesFilter,
   storedTimeZone,
   type ValidAssignmentsFilter,
@@ -472,6 +474,13 @@ export const requisitionGroupOptions = (id: string, config?: AxiosRequestConfig)
     queryFn: () => fetchRequisitionGroup(id, config),
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: Number.POSITIVE_INFINITY,
+  });
+
+export const processingPeriodsOptions = (filter: ProcessingPeriodsFilter) =>
+  queryOptions({
+    queryKey: queryKeys.processingPeriods.list(filter),
+    queryFn: () => fetchProcessingPeriods(filter),
+    staleTime: LOOKUP_STALE_TIME,
   });
 
 export const processingPeriodOptions = (id: string) =>

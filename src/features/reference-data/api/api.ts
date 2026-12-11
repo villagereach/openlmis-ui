@@ -454,6 +454,25 @@ export async function fetchRequisitionGroup(
   return data;
 }
 
+export type ProcessingPeriodsFilter =
+  | { processingScheduleId: string; endDate?: never }
+  | { endDate: string; processingScheduleId?: never };
+
+export async function fetchProcessingPeriods(filter: ProcessingPeriodsFilter) {
+  const scope = getSessionScope();
+  const periods: ProcessingPeriod[] = [];
+  for (let page = 0; ; page += 1) {
+    assertSessionScope(scope);
+    const { data } = await client.get<Page<ProcessingPeriod>>('/processingPeriods', {
+      params: { ...filter, size: 9999, page },
+    });
+    assertSessionScope(scope);
+    periods.push(...data.content);
+    if (page + 1 >= data.totalPages) break;
+  }
+  return periods;
+}
+
 export async function fetchProcessingPeriod(id: string) {
   const { data } = await client.get<ProcessingPeriod>(`/processingPeriods/${id}`);
   return data;

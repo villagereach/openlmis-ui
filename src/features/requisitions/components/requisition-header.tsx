@@ -44,11 +44,8 @@ export function RequisitionHeader({ record }: { record: RequisitionRecord }) {
           <RecordSummaryField label={t('requisitions.requisition.operated-by')}>
             {orEmpty(facility.operator?.name)}
           </RecordSummaryField>
-          <RecordSummaryField label={t('requisitions.requisition.district')}>
-            {orEmpty(zone?.name)}
-          </RecordSummaryField>
           <RecordSummaryField label={t('requisitions.requisition.region')}>
-            {orEmpty(zone?.parent?.name)}
+            {orEmpty(zone?.name)}
           </RecordSummaryField>
           <RecordSummaryField label={t('requisitions.requisition.period')}>
             {t('requisitions.requisition.period-range', {

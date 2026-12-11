@@ -476,10 +476,12 @@ it('requires Delete confirmation and clears the device copy after deletion', asy
   const user = userEvent.setup();
   setup();
   await screen.findByRole('textbox', { name: 'stock-events.field-of' });
-  await user.click(screen.getByRole('button', { name: 'physical-inventory.delete' }));
+  await user.click(screen.getByRole('button', { name: 'selv.physical-inventory.delete-draft' }));
   expect(deletePhysicalInventory).not.toHaveBeenCalled();
   await user.click(
-    within(screen.getByRole('dialog')).getByRole('button', { name: 'physical-inventory.delete' }),
+    within(screen.getByRole('dialog')).getByRole('button', {
+      name: 'selv.physical-inventory.delete-draft',
+    }),
   );
   await waitFor(() =>
     expect(clearInventoryLocal).toHaveBeenCalledWith(
@@ -850,9 +852,11 @@ it('deletes after a persistence failure without prompting to discard saved serve
   setup(undefined, onDeleted);
   await user.type(await screen.findByRole('textbox', { name: 'stock-events.field-of' }), '5');
   await screen.findAllByText('stock-events.draft-failed');
-  await user.click(screen.getByRole('button', { name: 'physical-inventory.delete' }));
+  await user.click(screen.getByRole('button', { name: 'selv.physical-inventory.delete-draft' }));
   await user.click(
-    within(screen.getByRole('dialog')).getByRole('button', { name: 'physical-inventory.delete' }),
+    within(screen.getByRole('dialog')).getByRole('button', {
+      name: 'selv.physical-inventory.delete-draft',
+    }),
   );
   await waitFor(() => expect(onDeleted).toHaveBeenCalled());
   expect(deletePhysicalInventory).toHaveBeenCalledWith('d');
@@ -865,12 +869,16 @@ it('allows Delete when eligibility fails while keeping Save and Submit disabled'
   vi.mocked(fetchEligibleInventoryProducts).mockRejectedValue(new Error('Failed'));
   await view.client.resetQueries({ queryKey: eligibleInventoryProductsOptions(draft).queryKey });
   await screen.findByText('physical-inventory.load-error-description');
-  expect(screen.getByRole('button', { name: 'physical-inventory.delete' })).toBeEnabled();
+  expect(
+    screen.getByRole('button', { name: 'selv.physical-inventory.delete-draft' }),
+  ).toBeEnabled();
   expect(screen.getByRole('button', { name: 'physical-inventory.save' })).toBeDisabled();
   expect(screen.getByRole('button', { name: 'stock-events.submit' })).toBeDisabled();
-  await user.click(screen.getByRole('button', { name: 'physical-inventory.delete' }));
+  await user.click(screen.getByRole('button', { name: 'selv.physical-inventory.delete-draft' }));
   await user.click(
-    within(screen.getByRole('dialog')).getByRole('button', { name: 'physical-inventory.delete' }),
+    within(screen.getByRole('dialog')).getByRole('button', {
+      name: 'selv.physical-inventory.delete-draft',
+    }),
   );
   await waitFor(() => expect(deletePhysicalInventory).toHaveBeenCalledWith('d'));
 });
@@ -1266,7 +1274,7 @@ it('disables conflict choices while loading and explains the disabled actions', 
   await waitFor(() => expect(load).toHaveFocus());
   for (const name of [
     'physical-inventory.save',
-    'physical-inventory.delete',
+    'selv.physical-inventory.delete-draft',
     'stock-events.submit',
   ]) {
     const button = screen.getByRole('button', { name, hidden: true });

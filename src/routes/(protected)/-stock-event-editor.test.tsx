@@ -34,7 +34,6 @@ import {
   fetchFacilityOrderableFulfills,
   fetchLotsByTradeItems,
   fetchOrderablesByIds,
-  fetchReasons,
   fetchUserPrograms,
   fetchUserRecord,
   fetchValidAssignments,
@@ -56,8 +55,6 @@ import { Route as IssuePickerRoute } from '@/routes/(protected)/_protected.stock
 import { Route as IssueEditorRoute } from '@/routes/(protected)/_protected.stock-management.issue_.$programId';
 import { Route as ReceivePickerRoute } from '@/routes/(protected)/_protected.stock-management.receive';
 import { Route as ReceiveEditorRoute } from '@/routes/(protected)/_protected.stock-management.receive_.$programId';
-import { Route as UnpackPickerRoute } from '@/routes/(protected)/_protected.stock-management.unpack';
-import { Route as UnpackEditorRoute } from '@/routes/(protected)/_protected.stock-management.unpack_.$programId';
 import {
   loadStockEventEditor,
   StockEventPending,
@@ -146,14 +143,6 @@ const KINDS = {
     EditorRoute: IssueEditorRoute,
     copy: 'stock-issue',
     counterparty: 'validDestinations',
-    products: 'stock-cards',
-  },
-  unpack: {
-    eventKind: 'unpack',
-    PickerRoute: UnpackPickerRoute,
-    EditorRoute: UnpackEditorRoute,
-    copy: 'stock-unpack',
-    counterparty: null,
     products: 'stock-cards',
   },
   receive: {
@@ -333,7 +322,7 @@ describe.each(Object.keys(KINDS) as (keyof typeof KINDS)[])('%s', (kind) => {
       await user.click(link);
 
       expect(
-        await screen.findByRole('heading', { name: `${copy}.editor-title` }),
+        await screen.findByRole('heading', { name: `selv.${copy}.editor-title` }),
       ).toBeInTheDocument();
       expect(router.state.location.pathname).toBe(`${PICKER}/${EM}`);
       expect(fetchFacility).toHaveBeenCalledWith(HOME);
@@ -455,8 +444,6 @@ describe.each(Object.keys(KINDS) as (keyof typeof KINDS)[])('%s', (kind) => {
     });
   }
 
-  if (kind === 'unpack') return;
-
   describe(`${kind} editor access`, () => {
     async function renderPendingEditor() {
       const i18n = createInstance();
@@ -496,7 +483,7 @@ describe.each(Object.keys(KINDS) as (keyof typeof KINDS)[])('%s', (kind) => {
         const title = await screen.findByRole('heading', { level: 1 });
         expect(title).toHaveTextContent('Comfort Health Clinic');
         expect(title).toHaveTextContent('Family Planning');
-        expect(title).toHaveTextContent('HC01');
+        expect(title).not.toHaveTextContent('HC01');
         expect(fetchFacility).not.toHaveBeenCalled();
         expect(fetchUserRecord).not.toHaveBeenCalled();
         expect(screen.getByRole('button', { name: 'Submit' })).toBeDisabled();
@@ -563,7 +550,7 @@ describe.each(Object.keys(KINDS) as (keyof typeof KINDS)[])('%s', (kind) => {
       expect(screen.queryByRole('button', { name: 'stock-events.submit' })).not.toBeInTheDocument();
       await waitFor(() => expect(fetchPermissionStrings).toHaveBeenCalledWith('other'));
       await act(async () => finish(rights));
-      await screen.findByRole('heading', { name: `${copy}.editor-title` });
+      await screen.findByRole('heading', { name: `selv.${copy}.editor-title` });
       expect(
         screen.queryByRole('textbox', { name: 'stock-events.field-of' }),
       ).not.toBeInTheDocument();
@@ -579,11 +566,11 @@ describe.each(Object.keys(KINDS) as (keyof typeof KINDS)[])('%s', (kind) => {
         expect(caught).toHaveProperty('message', 'Missing right STOCK_ADJUST');
       });
       renderRoute(`${PICKER}/${FP}`, { onCaughtError });
-      await screen.findByRole('heading', { name: `${copy}.editor-title` });
+      await screen.findByRole('heading', { name: `selv.${copy}.editor-title` });
       vi.mocked(fetchPermissionStrings).mockResolvedValue([]);
       act(() => useLoginData.setState({ referenceDataUserId: 'other' }));
       expect(
-        screen.queryByRole('heading', { name: `${copy}.editor-title` }),
+        screen.queryByRole('heading', { name: `selv.${copy}.editor-title` }),
       ).not.toBeInTheDocument();
       expect(await screen.findByRole('heading', { name: 'no-access.title' })).toBeInTheDocument();
       await waitFor(() => expect(fetchPermissionStrings).toHaveBeenCalledWith('other'));
@@ -609,7 +596,7 @@ describe.each(Object.keys(KINDS) as (keyof typeof KINDS)[])('%s', (kind) => {
         `STOCK_CARDS_VIEW|${HOME}|${FP}`,
       ]);
       renderRoute(`${PICKER}/${FP}`);
-      await screen.findByRole('heading', { name: `${copy}.editor-title` });
+      await screen.findByRole('heading', { name: `selv.${copy}.editor-title` });
       if (products === 'stock-cards') {
         expect(fetchEventStockCards).toHaveBeenCalledWith({ facilityId: HOME, programId: FP });
         expect(fetchApprovedProducts).not.toHaveBeenCalled();
@@ -652,7 +639,7 @@ describe.each(Object.keys(KINDS) as (keyof typeof KINDS)[])('%s', (kind) => {
       renderRoute(`${PICKER}/${FP}`, { onCaughtError });
 
       expect(await screen.findByRole('heading', { name: 'no-access.title' })).toBeInTheDocument();
-      expect(screen.queryByText(`${copy}.editor-title`)).not.toBeInTheDocument();
+      expect(screen.queryByText(`selv.${copy}.editor-title`)).not.toBeInTheDocument();
       expect(onCaughtError).toHaveBeenCalled();
       assertRouteWarning();
     });
@@ -705,7 +692,7 @@ describe.each(Object.keys(KINDS) as (keyof typeof KINDS)[])('%s', (kind) => {
 
     it('leaves default paging and an empty keyword out of navigation links', async () => {
       const { router } = renderRoute(`${PICKER}/${FP}`);
-      await screen.findByRole('heading', { name: `${copy}.editor-title` });
+      await screen.findByRole('heading', { name: `selv.${copy}.editor-title` });
 
       await act(() =>
         router.navigate({
@@ -733,161 +720,6 @@ describe('stockEventSearchSchema', () => {
       page: undefined,
       size: undefined,
     });
-  });
-});
-
-describe('Unpack policies', () => {
-  const program = { id: FP, code: 'FP', name: 'Family Planning', active: true };
-  beforeEach(() => {
-    useLoginData
-      .getState()
-      .setLoginData({ referenceDataUserId: USER, username: 'ada', accessToken: 'token' });
-    vi.mocked(fetchPermissionStrings).mockResolvedValue([
-      `STOCK_ADJUST|${HOME}|${FP}`,
-      `STOCK_CARDS_VIEW|${HOME}|${FP}`,
-    ]);
-    vi.mocked(fetchUserRecord).mockResolvedValue({
-      id: USER,
-      username: 'ada',
-      firstName: 'Ada',
-      lastName: '',
-      active: true,
-      homeFacilityId: HOME,
-      roleAssignments: [],
-    });
-    vi.mocked(fetchUserPrograms).mockResolvedValue([program]);
-    vi.mocked(fetchFacility).mockResolvedValue({
-      id: HOME,
-      code: 'HC',
-      name: 'Clinic',
-      active: true,
-      enabled: true,
-      type: { id: 'type', code: 'HC', name: 'Health Center' },
-      geographicZone: { id: 'zone', code: 'Z', name: 'Zone', level: { name: 'District' } },
-      supportedPrograms: [{ ...program, supportActive: true, supportLocallyFulfilled: false }],
-    });
-    vi.mocked(fetchReasons).mockResolvedValue([]);
-    vi.mocked(fetchEventStockCards).mockResolvedValue([]);
-  });
-  afterEach(() => {
-    cleanup();
-    useLoginData.setState({ referenceDataUserId: null });
-  });
-
-  it('prefetches stock cards and the reasons list without valid reasons or destinations', async () => {
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    try {
-      await loadStockEventEditor(client, UnpackEditorRoute, FP, 'unpack');
-      expect(fetchEventStockCards).toHaveBeenCalledWith({ facilityId: HOME, programId: FP });
-      expect(fetchReasons).toHaveBeenCalledOnce();
-      expect(fetchValidReasons).not.toHaveBeenCalled();
-      expect(fetchValidAssignments).not.toHaveBeenCalled();
-    } finally {
-      await client.cancelQueries();
-      client.clear();
-    }
-  });
-
-  function renderUnpackRoute(path = '/stock-management/unpack') {
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false, staleTime: Infinity } },
-    });
-    const root = createRootRouteWithContext<{ queryClient: QueryClient }>()();
-    const group = createRoute({ getParentRoute: () => root, id: '(protected)' });
-    const layout = createRoute({ getParentRoute: () => group, id: '_protected' });
-    const picker = createRoute({
-      getParentRoute: () => layout,
-      path: 'stock-management/unpack',
-      loader: UnpackPickerRoute.options.loader as never,
-      staticData: UnpackPickerRoute.options.staticData,
-      component: UnpackPickerRoute.options.component as never,
-    });
-    const editor = createRoute({
-      getParentRoute: () => layout,
-      path: 'stock-management/unpack/$programId',
-      validateSearch: UnpackEditorRoute.options.validateSearch as never,
-      loader: UnpackEditorRoute.options.loader as never,
-      component: UnpackEditorRoute.options.component as never,
-      pendingComponent: UnpackEditorRoute.options.pendingComponent as never,
-      staticData: UnpackEditorRoute.options.staticData,
-    }).update({ id: '/stock-management/unpack_/$programId' } as never);
-    const stock = createRoute({
-      getParentRoute: () => layout,
-      path: 'stock-management/stock-on-hand',
-      component: () => <h1>Stock landing</h1>,
-    });
-    const router = createRouter({
-      routeTree: root.addChildren([
-        group.addChildren([layout.addChildren([picker, editor, stock] as never)] as never),
-      ] as never),
-      context: { queryClient },
-      history: createMemoryHistory({ initialEntries: [path] }),
-    } as never) as AnyRouter;
-    const view = render(
-      <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>,
-    );
-    return { router, queryClient, ...view };
-  }
-
-  it('lands on Stock On Hand for the home facility and program after confirmation', async () => {
-    const kit = {
-      id: 'kit',
-      description: null,
-      productCode: 'K1',
-      fullProductName: 'Delivery Kit',
-      netContent: 1,
-      children: [{ orderable: { id: 'gloves' }, quantity: 2 }],
-    };
-    vi.mocked(fetchEventStockCards).mockResolvedValue([
-      { stockOnHand: 50, orderable: kit, lot: null },
-    ]);
-    vi.mocked(fetchOrderablesByIds).mockResolvedValue([kit]);
-    vi.mocked(fetchReasons).mockResolvedValue([
-      {
-        id: 'unpack',
-        name: 'Unpack Kit',
-        reasonType: 'DEBIT',
-        reasonCategory: 'AGGREGATION',
-        isFreeTextAllowed: false,
-        tags: [],
-      },
-      {
-        id: 'contents',
-        name: 'Unpacked From Kit',
-        reasonType: 'CREDIT',
-        reasonCategory: 'AGGREGATION',
-        isFreeTextAllowed: false,
-        tags: [],
-      },
-    ]);
-    vi.mocked(submitStockEvent).mockResolvedValue('event-id');
-    const user = userEvent.setup();
-    const { router, queryClient, unmount } = renderUnpackRoute(`/stock-management/unpack/${FP}`);
-    try {
-      const add = await screen.findByRole('button', { name: 'stock-events.add' });
-      await waitFor(() => expect(add).toBeEnabled());
-      await user.click(add);
-      fireEvent.change(screen.getByRole('textbox', { name: 'stock-events.field-of' }), {
-        target: { value: '2' },
-      });
-      await user.click(screen.getByRole('button', { name: 'stock-events.submit' }));
-      await user.click(await screen.findByRole('button', { name: 'stock-events.confirm' }));
-      expect(await screen.findByRole('heading', { name: 'Stock landing' })).toBeInTheDocument();
-      expect(router.state.location.search).toMatchObject({
-        mode: 'my',
-        facilityId: HOME,
-        programId: FP,
-      });
-      expect(submitStockEvent).toHaveBeenCalledOnce();
-    } finally {
-      await act(async () => {
-        unmount();
-        await queryClient.cancelQueries();
-        queryClient.clear();
-      });
-    }
   });
 });
 

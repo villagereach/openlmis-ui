@@ -22,7 +22,7 @@ import type {
 } from '@/lib/types';
 
 export const appConfig = {
-  BRAND: 'OpenLMIS',
+  BRAND: 'SELV-V3 OpenLMIS',
 } as const;
 
 export const SUPPORTED_LANGUAGES = [
@@ -32,6 +32,10 @@ export const SUPPORTED_LANGUAGES = [
   { code: 'es', name: 'Español', dir: 'ltr' },
   { code: 'fr', name: 'Français', dir: 'ltr' },
 ] as const satisfies readonly SupportedLanguage[];
+
+export const OFFERED_LANGUAGES = SUPPORTED_LANGUAGES.filter(
+  (language) => language.code === 'en' || language.code === 'pt',
+);
 
 export const DEFAULT_TEXT_DIRECTION: TextDirection = 'ltr';
 
@@ -101,7 +105,6 @@ export const NAV_GROUPS: NavGroup[] = [
         titleKey: 'nav.stock-management',
         icon: WarehouseIcon,
         items: [
-          { titleKey: 'nav.stock-management.unpack', to: '/stock-management/unpack' },
           { titleKey: 'nav.stock-management.issue', to: '/stock-management/issue' },
           { titleKey: 'nav.stock-management.receive', to: '/stock-management/receive' },
           {
@@ -143,10 +146,6 @@ export const NAV_GROUPS: NavGroup[] = [
             to: '/administration/ideal-stock-amounts',
           },
           { titleKey: 'nav.administration.lots', to: '/administration/lots' },
-          {
-            titleKey: 'nav.administration.one-network-integration',
-            to: '/administration/one-network-integration',
-          },
           { titleKey: 'nav.administration.products', to: '/administration/products' },
           {
             titleKey: 'nav.administration.processing-schedules',
