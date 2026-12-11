@@ -18,6 +18,7 @@ import type {
 import { client } from '@/integrations/axios';
 import { fetchByIds, fetchIdBatches } from '@/lib/fetch-by-ids';
 import { fetchReport, fetchReportFile } from '@/lib/fetch-report';
+import { selvReportUrl } from '@/lib/selv-reports';
 import { assertSessionScope, getSessionScope } from '@/lib/session-scope';
 import type { Page } from '@/lib/types';
 
@@ -193,7 +194,7 @@ export async function fetchOrderRequestingFacilityIds(ids: readonly string[]): P
 }
 
 export function fetchOrderPdf(id: string, language: string) {
-  return fetchReport(`/orders/${id}/print`, { format: 'pdf', lang: language });
+  return fetchReport(selvReportUrl('order', { orderId: id, lang: language }), undefined);
 }
 
 export function fetchOrderCsv(id: string) {
@@ -221,5 +222,5 @@ export async function saveProofOfDelivery(id: string, body: PodBody): Promise<Po
   return (await client.put<PodResponse>(`/proofsOfDelivery/${id}`, body)).data;
 }
 export function fetchProofOfDeliveryPdf(id: string, lang: string) {
-  return fetchReport(`/proofsOfDelivery/${id}/print`, { format: 'pdf', lang });
+  return fetchReport(selvReportUrl('proofOfDelivery', { orderId: id, lang }), undefined);
 }

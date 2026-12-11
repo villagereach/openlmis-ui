@@ -40,8 +40,11 @@ export async function fetchStatusMessages(id: string) {
   );
   return data;
 }
-export function fetchRequisitionReport(id: string, params: { showInDoses: boolean; lang: string }) {
-  return fetchReport(`/requisitions/${id}/print`, params);
+export function fetchRequisitionReport(
+  id: string,
+  _params: { showInDoses: boolean; lang: string },
+) {
+  return fetchReport(`/reports/requisitions/${id}/print`, undefined);
 }
 
 export async function saveRequisition(
