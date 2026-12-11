@@ -23,6 +23,8 @@ These fork rules take precedence over the core guidance below. Details are in
 - Configured Issue/Receive reasons lock editable lines while preserving comments. Frozen events
   stay unchanged; only a not-found reason is omitted; other read failures keep the previous bundle.
 - Unpack and One Network are hidden; retained routes redirect to Home. Notifications offer Email only.
+- Sign-in uses the Gambia fork layout: `login.heading` above a two-column card, the auth logo
+  beside the form and `LanguageSwitcher labelled` in its corner; `Card frame="none"` fills the column.
 - Offer en/pt only, defaulting to pt. Keep the other catalogs synced and RTL support intact.
 - Use SELV's five fixed PDF templates and requisition print endpoint.
 - Products carry temperature and volume; single requisitions show cold chain capacity, warn when

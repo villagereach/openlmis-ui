@@ -1,6 +1,6 @@
 # SELV Features
 
-SELV opens in Portuguese with the SELV crest. You can switch between Portuguese and English;
+SELV opens in Portuguese with the SELV crest. The sign-in page shows the system name above the form, the crest beside it and a language picker in its corner. You can switch between Portuguese and English;
 the app remembers your choice. The pages you can use depend on your permissions. Unpack and
 One Network are unavailable, and profile notifications offer Email only.
 
