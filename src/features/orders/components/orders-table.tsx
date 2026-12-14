@@ -37,6 +37,7 @@ import {
   toOrderParams,
   type ViewOrdersSearch,
 } from '@/features/orders/lib/order-search';
+import { podSearchSchema } from '@/features/orders/lib/pod-search';
 import type { OrderSummary } from '@/features/orders/lib/types';
 import { useDeploymentTimeZone } from '@/hooks/use-deployment-time-zone';
 import { usePagedTableSearch } from '@/hooks/use-page-start';
@@ -74,6 +75,8 @@ const POD_ORDER_COLUMNS = [
   ['supplyingFacility', 'orders.pod.columns.supplying-facility'],
   ['program', 'orders.pod.columns.program'],
   ['period', 'orders.pod.columns.period'],
+  ['startDate', 'selv.pod.period-start'],
+  ['endDate', 'selv.pod.period-end'],
   ['createdDate', 'orders.pod.columns.created-date'],
   ['emergency', 'orders.pod.columns.emergency'],
 ] as const;
@@ -197,8 +200,8 @@ function orderColumns({
     ...columns.map(([id, key]) =>
       helper.display({
         id,
-        ...(isOrderSortField(id) && { accessorFn: (order: OrderSummary) => order[id] }),
-        enableSorting: isOrderSortField(id),
+        ...(isOrderSortField(id, kind) && { accessorFn: (order: OrderSummary) => order[id] }),
+        enableSorting: isOrderSortField(id, kind),
         sortDescFirst: id === 'createdDate',
         meta: { label: t(key) },
         header: ({ column }) => <DataTableColumnHeader column={column} title={t(key)} />,
@@ -252,7 +255,7 @@ function useResultsTable<T extends ViewOrdersSearch>(
         actionsKey: ORDER_LIST_KINDS[kind].actionsKey,
         actions: (order) =>
           kind === 'pod' ? (
-            <PodRowButtons order={order} search={search} disabled={stale} />
+            <PodRowButtons order={order} search={podSearchSchema.parse(search)} disabled={stale} />
           ) : kind === 'fulfill' ? (
             <FulfillOrderButton order={order} search={search} disabled={stale} />
           ) : (

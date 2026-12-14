@@ -44,7 +44,10 @@ import {
   approvalRowIndex,
   approvalScope,
 } from '@/features/requisitions/lib/approval-search';
-import { returnState } from '@/features/requisitions/lib/requisition-return';
+import {
+  type RequisitionReturn,
+  returnState,
+} from '@/features/requisitions/lib/requisition-return';
 import type { ApprovalListRow } from '@/features/requisitions/lib/types';
 import { useDeploymentTimeZone } from '@/hooks/use-deployment-time-zone';
 import { usePagedTableSearch } from '@/hooks/use-page-start';
@@ -68,6 +71,7 @@ const noop = () => {};
 const rowId = (row: ApprovalListRow) => row.id;
 
 type Props = {
+  returnTo?: RequisitionReturn;
   cards: boolean;
   search: ApprovalSearch;
   batch?: boolean;
@@ -83,6 +87,7 @@ function useColumns(
   cards: boolean,
   timeZone: string,
   batch = false,
+  returnTo?: RequisitionReturn,
 ) {
   const { t, i18n } = useTranslation();
   return useMemo(
@@ -129,12 +134,14 @@ function useColumns(
               disabled={stale}
               record={row.original}
               includeFacility
-              linkProps={{ state: returnState({ to: '/requisitions/approve', search }) }}
+              linkProps={{
+                state: returnState(returnTo ?? { to: '/requisitions/approve', search }),
+              }}
             />
           ),
         }),
       ]),
-    [search, stale, cards, batch, t, i18n.language, timeZone],
+    [search, stale, cards, batch, returnTo, t, i18n.language, timeZone],
   );
 }
 
@@ -150,6 +157,7 @@ function useResultsTable({
   batch,
   picked,
   onSelection,
+  returnTo,
 }: Props & {
   data: ApprovalListRow[];
   rowCount: number;
@@ -161,7 +169,7 @@ function useResultsTable({
   const rowSelection = Object.fromEntries(
     [...(picked?.keys() ?? [])].map((id) => [id, true as const]),
   );
-  const defs = useColumns(search, stale, cards, timeZone, batch);
+  const defs = useColumns(search, stale, cards, timeZone, batch, returnTo);
   const { pageStart, searchState } = usePagedTableSearch({
     cards,
     search,
@@ -341,4 +349,26 @@ export function ApprovalTableSkeleton({
   });
   const rowCount = toPaginationState(search, 10).pageSize;
   return <RequisitionListSkeleton cards={cards} rowCount={rowCount} table={table} />;
+}
+
+export function SelvApprovalResults(props: Props & { data: ApprovalListRow[]; rowCount: number }) {
+  const { t } = useTranslation();
+  const timeZone = useDeploymentTimeZone();
+  const { table, pageStart } = useResultsTable({ ...props, timeZone, stale: false });
+  return (
+    <RequisitionListTable
+      cards={props.cards}
+      table={table}
+      stale={false}
+      listRef={pageStart.ref}
+      empty={
+        <DataTableEmpty
+          title={t('requisitions.approve.empty')}
+          description={t('requisitions.approve.empty-description')}
+          icon={<ClipboardListIcon />}
+        />
+      }
+      footer={props.rowCount > 0 && <DataTablePagination table={table} />}
+    />
+  );
 }

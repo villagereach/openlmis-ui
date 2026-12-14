@@ -37,8 +37,8 @@ import {
   receiveCatalogDataset,
 } from '@/features/stock-events/lib/event-kinds';
 import {
-  HOME_STOCK_ACCEPTANCE,
   homeStockProvider,
+  selvHomeStockAcceptance,
 } from '@/features/stock-events/lib/home-stock-provider';
 import {
   type ProgramReadiness,
@@ -48,6 +48,7 @@ import {
   acceptsReceiveCatalog,
   receiveCatalogProvider,
 } from '@/features/stock-events/lib/receive-catalog-provider';
+import { configuredEventReasonId } from '@/features/stock-events/lib/selv-event-policy';
 import { useDownloadedScopes } from '@/hooks/use-downloaded-scopes';
 import { type NamedRecord, recordLabel } from '@/lib/facility-program-selection';
 import { useOnline } from '@/lib/online';
@@ -55,6 +56,7 @@ import { type Permissions, type ProgramGrant, programGrants } from '@/lib/permis
 import { type RouteWithRights, routeRights } from '@/lib/route-rights';
 import { homeStockPrograms } from '@/lib/stock-programs';
 import { TOUR_ANCHORS } from '@/lib/tour-anchors';
+import { SelvStockEventPicker } from '@/routes/(protected)/-selv-stock-event-picker';
 
 export async function loadStockEventPrograms(
   queryClient: QueryClient,
@@ -137,7 +139,8 @@ type PickerProps = {
   userId: string;
   permissions: Permissions;
 } & (
-  | { kind: ConfiguredEventKind; editorLink: (programId: string) => ReactElement }
+  | { kind: Exclude<ConfiguredEventKind, 'unpack'> }
+  | { kind: 'unpack'; editorLink: (programId: string) => ReactElement }
   | {
       copy: PickerCopy;
       right: string;
@@ -155,6 +158,7 @@ export function StockEventProgramPicker(props: PickerProps) {
   const { userId, permissions } = props;
   const { t } = useTranslation();
   const copy = pickerCopy(props);
+  if ('kind' in props && props.kind !== 'unpack') return <SelvStockEventPicker {...props} />;
   return (
     <Workspace width="narrow">
       <ProgramsHeader userId={userId} copy={copy} />
@@ -278,9 +282,15 @@ function ProgramsTable({
   );
   const datasets = EVENT_KINDS[kind].download;
   const homeStock = homeStockDataset(EVENT_KINDS[kind]);
+  const minimumFormat = homeStock?.minimumFormat ?? 4;
+  const reasonId = configuredEventReasonId(kind);
+  const acceptsHomeStock = useMemo(
+    () => selvHomeStockAcceptance(minimumFormat, reasonId),
+    [minimumFormat, reasonId],
+  );
   const downloaded = useDownloadedScopes(provider, scopes, {
     enabled: !online && !!homeStock,
-    accepts: HOME_STOCK_ACCEPTANCE[homeStock?.minimumFormat ?? 4],
+    accepts: acceptsHomeStock,
   });
   const catalog = useDownloadedScopes(catalogProvider, scopes, {
     enabled: !online && receiveCatalogDataset(EVENT_KINDS[kind]),
@@ -335,6 +345,8 @@ function ProgramsError({ error, reset }: ErrorComponentProps) {
 export function StockEventProgramsPending(source: PickerSource) {
   const { t } = useTranslation();
   const copy = pickerCopy(source);
+  if ('kind' in source && source.kind !== 'unpack')
+    return <SelvStockEventPicker kind={source.kind} />;
   return (
     <Workspace width="narrow">
       <ProgramsHeader copy={copy} />

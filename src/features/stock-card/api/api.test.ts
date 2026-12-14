@@ -15,16 +15,19 @@ describe('stock card API', () => {
     expect(get).toHaveBeenCalledWith('/stockCards/card1');
   });
 
-  it('reads the PDF with unit and language through the authenticated client', async () => {
+  it('reads the template PDF with language through the authenticated client', async () => {
     const pdf = new Blob(['%PDF']);
     get.mockResolvedValueOnce({ data: pdf });
     await expect(fetchStockCardReport('card1', { showInDoses: false, lang: 'ar' })).resolves.toBe(
       pdf,
     );
-    expect(get).toHaveBeenCalledWith('/stockCards/card1/print', {
-      params: { showInDoses: false, lang: 'ar' },
-      responseType: 'blob',
-    });
+    expect(get).toHaveBeenCalledWith(
+      '/reports/templates/common/e67b09ad-4cc6-4fd7-83f8-f33e7aea060a/pdf?stockCardId=card1&lang=ar',
+      {
+        params: undefined,
+        responseType: 'blob',
+      },
+    );
   });
 
   it('reads an error returned as a blob', async () => {

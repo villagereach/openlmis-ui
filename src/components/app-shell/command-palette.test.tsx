@@ -35,7 +35,7 @@ function renderPalette(rights: string[], children?: ReactNode) {
       queryClient,
       routeStaticData: {
         '/settings': { rights: ['SYSTEM_SETTINGS_MANAGE'] },
-        '/stock-management/unpack': { rights: ['STOCK_ADJUST'] },
+        '/administration/users': { rights: ['USERS_MANAGE'] },
       },
     },
   );
@@ -109,24 +109,24 @@ describe('CommandPalette', () => {
 
 it('lets keyboard users reach an offline item and hear its reason without leaving the palette', async () => {
   onlineManager.setOnline(false);
-  renderPalette(['STOCK_ADJUST']);
+  renderPalette(['USERS_MANAGE']);
   await userEvent.keyboard('{Control>}k{/Control}');
   const input = await screen.findByRole('combobox');
-  await userEvent.type(input, 'nav.stock-management.unpack');
+  await userEvent.type(input, 'nav.administration.users');
   await userEvent.keyboard('{ArrowDown}');
-  const unpack = screen.getByRole('option', { name: /nav.stock-management.unpack/ });
-  expect(unpack).toHaveTextContent('offline.connection-required');
-  expect(unpack).toHaveAccessibleName('nav.stock-management.unpack');
-  expect(unpack).toHaveAccessibleDescription('offline.connection-required');
-  expect(unpack).toHaveAttribute('data-unavailable');
-  expect(unpack).not.toHaveAttribute('aria-disabled', 'true');
-  await waitFor(() => expect(unpack).toHaveAttribute('data-selected', 'true'));
+  const users = screen.getByRole('option', { name: /nav.administration.users/ });
+  expect(users).toHaveTextContent('offline.connection-required');
+  expect(users).toHaveAccessibleName('nav.administration.users');
+  expect(users).toHaveAccessibleDescription('offline.connection-required');
+  expect(users).toHaveAttribute('data-unavailable');
+  expect(users).not.toHaveAttribute('aria-disabled', 'true');
+  await waitFor(() => expect(users).toHaveAttribute('data-selected', 'true'));
   await userEvent.keyboard('{Enter}');
-  expect(unpack).toHaveAttribute('aria-describedby');
+  expect(users).toHaveAttribute('aria-describedby');
   expect(await screen.findByRole('alertdialog')).toHaveTextContent(
     'offline.navigation-unavailable',
   );
   await userEvent.click(screen.getByRole('button', { name: 'dialog.close' }));
   await waitFor(() => expect(input).toHaveFocus());
-  expect(unpack).toHaveAttribute('data-selected', 'true');
+  expect(users).toHaveAttribute('data-selected', 'true');
 });

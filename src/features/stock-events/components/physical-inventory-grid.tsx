@@ -1,6 +1,6 @@
 import { useStore } from '@tanstack/react-form';
 import type { ColumnVisibilityState } from '@tanstack/react-table';
-import { ArchiveXIcon, CircleAlertIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react';
+import { CircleAlertIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import {
   Fragment,
   memo,
@@ -59,7 +59,6 @@ import {
   inventoryExpiry,
   inventoryLotCode,
 } from '@/features/stock-events/lib/physical-inventory-lines';
-import { canDeactivateInventoryLine } from '@/features/stock-events/lib/physical-inventory-products';
 import type {
   InventoryCategoryBand,
   InventoryLine,
@@ -185,7 +184,7 @@ type InventoryGridEditor = {
   onReasons: (line: InventoryLine) => void;
   onEditLot: (line: InventoryLine) => void;
   onRemove: (line: InventoryLine) => void;
-  onDeactivate: (line: InventoryLine) => void;
+  selection?: { header: ReactNode; cell: (line: InventoryLine) => ReactNode };
 };
 type Props = {
   editor: InventoryGridEditor;
@@ -215,6 +214,11 @@ export function PhysicalInventoryGrid({
   if (cards)
     return (
       <CardList listRef={listRef} footer={footer}>
+        {editor.selection && (
+          <li>
+            <div className="flex justify-start p-2">{editor.selection.header}</div>
+          </li>
+        )}
         {bands.map((band) => (
           <Fragment key={band.category}>
             <li>
@@ -261,12 +265,12 @@ export function PhysicalInventoryGrid({
         tabIndex={-1}
         aria-label={t('physical-inventory.editor-crumb')}
       >
-        <InventoryHead columns={columns} unit={editor.unit} />
+        <InventoryHead columns={columns} unit={editor.unit} selection={editor.selection?.header} />
         <TableBody>
           {bands.map((band) => (
             <Fragment key={band.category}>
               <TableRow surface="primary">
-                <TableCell colSpan={columns.length}>
+                <TableCell colSpan={columns.length + (editor.selection ? 1 : 0)}>
                   <div className="ps-6">
                     <bdi>{band.category}</bdi>
                   </div>
@@ -300,20 +304,24 @@ export function PhysicalInventoryGrid({
 function InventoryHead({
   columns,
   unit,
+  selection,
 }: {
   columns: readonly (typeof COLUMNS)[number][];
   unit: QuantityUnit;
+  selection?: ReactNode;
 }) {
   const { t } = useTranslation();
   return (
     <>
       <colgroup>
+        {selection && <col className="w-10" />}
         {columns.map(([id]) => (
           <col key={id} className={columnMinWidth(id, unit).width} />
         ))}
       </colgroup>
       <TableHeader surface="muted">
         <TableRow>
+          {selection && <TableHead>{selection}</TableHead>}
           {columns.map(([id, key]) => (
             <TableHead key={id} data-inventory-column={id}>
               <InventoryColumnContent id={id} unit={unit}>
@@ -384,6 +392,7 @@ const InventorySummaryRow = memo(function InventorySummaryRow({
     );
   return (
     <TableRow surface="muted">
+      {editor.selection && <TableCell />}
       {columns.map(([id]) => (
         <TableCell key={id}>
           <InventoryColumnContent id={id} unit={editor.unit}>
@@ -429,6 +438,7 @@ const InventoryRow = memo(
       return (
         <div {...focusEvents} className="divide-y">
           <CardBand>
+            {editor.selection?.cell(line)}
             <div className="min-w-0 wrap-anywhere">
               <InventoryCell id="lot" editor={editor} line={line} cards />
             </div>
@@ -478,6 +488,7 @@ const InventoryRow = memo(
       );
     return (
       <TableRow {...focusEvents}>
+        {editor.selection && <TableCell>{editor.selection.cell(line)}</TableCell>}
         {columns.map(([id]) => (
           <TableCell
             key={id}
@@ -698,31 +709,21 @@ function InventoryCell({
         );
       return null;
     case 'actions':
-      if (summary || (!line.justAdded && !canDeactivateInventoryLine(line, true))) return null;
+      if (summary || !line.justAdded) return null;
       if (cards)
         return (
           <CardActions
             label={t('card-actions.actions-for', { name: row })}
             actions={[
-              line.justAdded
-                ? {
-                    id: 'delete',
-                    icon: <Trash2Icon />,
-                    label: t('physical-inventory.delete-row'),
-                    name: label(t('physical-inventory.delete-row')),
-                    destructive: true,
-                    disabled: editor.pending,
-                    onSelect: () => editor.onRemove(line),
-                  }
-                : {
-                    id: 'deactivate',
-                    icon: <ArchiveXIcon />,
-                    label: t('physical-inventory.deactivate'),
-                    name: label(t('physical-inventory.deactivate')),
-                    disabled: editor.pending || !editor.online,
-                    focusableWhenDisabled: !editor.online,
-                    onSelect: () => editor.onDeactivate(line),
-                  },
+              {
+                id: 'delete',
+                icon: <Trash2Icon />,
+                label: t('physical-inventory.delete-row'),
+                name: label(t('physical-inventory.delete-row')),
+                destructive: true,
+                disabled: editor.pending,
+                onSelect: () => editor.onRemove(line),
+              },
             ]}
           />
         );
@@ -732,26 +733,17 @@ function InventoryCell({
             render={
               <Button
                 type="button"
-                variant={line.justAdded ? 'destructive-ghost' : 'ghost'}
+                variant="destructive-ghost"
                 size="icon-sm"
-                aria-label={label(
-                  t(
-                    line.justAdded
-                      ? 'physical-inventory.delete-row'
-                      : 'physical-inventory.deactivate',
-                  ),
-                )}
-                disabled={editor.pending || (!line.justAdded && !editor.online)}
-                focusableWhenDisabled={!line.justAdded && !editor.online}
-                onClick={() => (line.justAdded ? editor.onRemove(line) : editor.onDeactivate(line))}
+                aria-label={label(t('physical-inventory.delete-row'))}
+                disabled={editor.pending}
+                onClick={() => editor.onRemove(line)}
               />
             }
           >
-            {line.justAdded ? <Trash2Icon /> : <ArchiveXIcon />}
+            <Trash2Icon />
           </TooltipTrigger>
-          <TooltipContent>
-            {t(line.justAdded ? 'physical-inventory.delete-row' : 'physical-inventory.deactivate')}
-          </TooltipContent>
+          <TooltipContent>{t('physical-inventory.delete-row')}</TooltipContent>
         </Tooltip>
       );
     case 'vvm':

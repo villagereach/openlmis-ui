@@ -1,5 +1,6 @@
 import { useStore } from '@tanstack/react-form';
 import { useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -41,6 +42,11 @@ import { ShipmentDialogs } from '@/features/orders/components/shipment-dialogs';
 import { type ShipmentAction, ShipmentFooter } from '@/features/orders/components/shipment-footer';
 import { ShipmentGrid } from '@/features/orders/components/shipment-grid';
 import {
+  hasShipmentFill,
+  type ShipmentConfirmation,
+  type ShipmentInventory,
+} from '@/features/orders/lib/selv-shipment';
+import {
   ShipmentDraftExpiredError,
   saveExistingShipmentDraft,
 } from '@/features/orders/lib/shipment-actions';
@@ -54,16 +60,17 @@ import {
 import {
   buildShipmentLines,
   type ShipmentLine,
-  shipmentLineKey,
   validateShipmentFill,
+  validShipmentSavedLines,
 } from '@/features/orders/lib/shipment-lines';
+import { shipmentFillPacks, shipmentFillText } from '@/features/orders/lib/shipment-quantities';
 import type { ShipmentRecord } from '@/features/orders/lib/shipment-types';
 import type { Order } from '@/features/orders/lib/types';
 import { useDiscardGuard } from '@/hooks/use-discard-guard';
 import { usePrintReport } from '@/hooks/use-print-report';
 import { useQuantityUnit } from '@/hooks/use-quantity-unit';
 import { useSessionMutation } from '@/hooks/use-session-mutation';
-import { apiErrorText, isSilentApiError } from '@/lib/api-error';
+import { apiErrorText, isSilentApiError, serverMessage } from '@/lib/api-error';
 import { isRefused } from '@/lib/http';
 import { queryKeys } from '@/lib/key-factory';
 import { openReport } from '@/lib/open-report';
@@ -73,7 +80,6 @@ import { revealField } from '@/lib/reveal-field';
 import { getSessionUserId } from '@/lib/session-scope';
 import { homeStockRefreshKey } from '@/lib/stock-programs';
 import { TOUR_ANCHORS } from '@/lib/tour-anchors';
-import { toOptionalWholeNumber } from '@/lib/whole-number';
 
 export type ShipmentAccess = { canEdit: boolean; canCancel: boolean; canPrint: boolean };
 export function ShipmentFrame({
@@ -108,11 +114,13 @@ export function ShipmentFrame({
   );
 }
 export function ShipmentScreen({
+  inventory,
   orderId,
   cceStatus,
   access,
   onReturn,
 }: {
+  inventory: ShipmentInventory;
   orderId: string;
   cceStatus: ReactNode;
   access: ShipmentAccess;
@@ -123,6 +131,7 @@ export function ShipmentScreen({
     <ShipmentData
       key={orderId}
       order={order}
+      inventory={inventory}
       cceStatus={cceStatus}
       access={access}
       onReturn={onReturn}
@@ -130,11 +139,13 @@ export function ShipmentScreen({
   );
 }
 function ShipmentData({
+  inventory,
   order,
   cceStatus,
   access,
   onReturn,
 }: {
+  inventory: ShipmentInventory;
   order: Order;
   cceStatus: ReactNode;
   access: ShipmentAccess;
@@ -158,15 +169,22 @@ function ShipmentData({
     ...shipmentProductsOptions(summaries.data ?? []),
     enabled: !!summaries.data,
   });
-  const savedProducts = useQuery(shipmentSavedProductsOptions(record.data?.lineItems ?? []));
-  const lots = useQuery(shipmentLotsOptions(summaries.data ?? [], record.data?.lineItems));
+  const savedProducts = useQuery(
+    shipmentSavedProductsOptions(validShipmentSavedLines(record.data?.lineItems ?? [])),
+  );
+  const lots = useQuery(
+    shipmentLotsOptions(
+      summaries.data ?? [],
+      validShipmentSavedLines(record.data?.lineItems ?? []),
+    ),
+  );
   const vvm = useQuery(shipmentVvmOptions(summaries.data ?? [], products.data ?? []));
   const lines = buildShipmentLines({
     orderLines: order.orderLineItems,
     summaries: summaries.data ?? [],
     products: [...(savedProducts.data ?? []), ...(products.data ?? [])],
     lots: lots.data ?? [],
-    savedLines: record.data?.lineItems,
+    savedLines: validShipmentSavedLines(record.data?.lineItems ?? []),
     readOnly: !editableStatus,
     vvm: vvm.data,
   });
@@ -298,6 +316,7 @@ function ShipmentData({
       order={order}
       cceStatus={cceStatus}
       lines={lines}
+      inventory={inventory}
       loadFailure={failure}
       blocked={!!error || loading}
       record={record.data ?? null}
@@ -310,6 +329,7 @@ function ShipmentData({
   );
 }
 function ShipmentEditor({
+  inventory,
   order,
   cceStatus,
   lines,
@@ -321,6 +341,7 @@ function ShipmentEditor({
   onClosed,
 }: {
   onClosed: () => void;
+  inventory: ShipmentInventory;
   order: Order;
   cceStatus: ReactNode;
   lines: ShipmentLine[];
@@ -333,7 +354,9 @@ function ShipmentEditor({
   const { t } = useTranslation();
   const client = useQueryClient();
   const { refreshOfflineDownload } = useDeviceWork();
-  const [initial] = useState(() => shipmentValues(lines, record?.notes));
+  const quantityUnit = useQuantityUnit();
+  const unit = access.canEdit ? quantityUnit.unit : 'PACKS';
+  const [initial] = useState(() => shipmentValues(lines, record?.notes, unit));
   const form = useShipmentForm(initial);
   const [baseline, setBaseline] = useState(initial);
   const dirty = useStore(
@@ -348,22 +371,53 @@ function ShipmentEditor({
   const invalidTarget = useRef<string | null>(null);
   const leaving = useRef(false);
   const region = useRef<HTMLFormElement>(null);
-  const { unit, setUnit, canSwitch } = useQuantityUnit();
+  const { canSwitch } = quantityUnit;
+  const setUnit = (next: typeof unit) => {
+    if (next === unit) return;
+    for (const line of lines) {
+      const name = `lines.${shipmentFieldKey(line.key)}.fill` as const;
+      const packs = shipmentFillPacks(form.getFieldValue(name) ?? '', line.product, unit);
+      form.setFieldValue(`lines.${shipmentFieldKey(line.key)}`, {
+        fill: shipmentFillText(packs, line.product.netContent, next),
+      });
+    }
+    setBaseline((previous) => ({
+      ...previous,
+      lines: Object.fromEntries(
+        lines.map((line) => {
+          const key = shipmentFieldKey(line.key);
+          return [
+            key,
+            {
+              fill: shipmentFillText(
+                shipmentFillPacks(previous.lines[key]?.fill ?? '', line.product, unit),
+                line.product.netContent,
+                next,
+              ),
+            },
+          ];
+        }),
+      ),
+    }));
+    quantityUnit.setUnit(next);
+  };
   useEffect(() => {
     for (const line of lines) {
       const key = shipmentFieldKey(line.key);
       if (!form.getFieldValue(`lines.${key}`)) {
-        const value = { fill: String(line.fill ?? '') };
+        const value = { fill: shipmentFillText(line.fill, line.product.netContent, unit) };
         form.setFieldValue(`lines.${key}`, value);
         setBaseline((previous) => ({ ...previous, lines: { ...previous.lines, [key]: value } }));
       }
     }
-  }, [lines, form]);
+  }, [lines, form, unit]);
   const snapshot = () =>
     lines.map((line) => ({
       ...line,
-      fill: toOptionalWholeNumber(
+      fill: shipmentFillPacks(
         form.getFieldValue(`lines.${shipmentFieldKey(line.key)}.fill`) ?? '',
+        line.product,
+        unit,
       ),
     }));
   const validate = () => {
@@ -372,9 +426,14 @@ function ShipmentEditor({
       validateShipmentFill(
         line,
         form.getFieldValue(`lines.${shipmentFieldKey(line.key)}.fill`) ?? '',
+        unit,
       ),
     );
-    if (!bad) return true;
+    if (!bad) {
+      if (hasShipmentFill(snapshot())) return true;
+      setFailure({ title: t('orders.shipment.invalid'), description: t('selv.shipment.all-zero') });
+      return false;
+    }
     invalidTarget.current = `lines.${shipmentFieldKey(bad.key)}.fill`;
     setInvalid(true);
     return false;
@@ -384,7 +443,10 @@ function ShipmentEditor({
     if (error instanceof ShipmentDraftExpiredError) setGone(true);
     else {
       reportApiError(error);
-      const description = apiErrorText(error, 'error.description', t, { write: true });
+      const description =
+        kind === 'confirm' && isAxiosError(error) && error.response?.status === 400
+          ? (serverMessage(error) ?? apiErrorText(error, 'error.description', t, { write: true }))
+          : apiErrorText(error, 'error.description', t, { write: true });
       if (description !== null)
         setFailure({ title: t(`orders.shipment.${kind}-failed`), description });
     }
@@ -393,29 +455,13 @@ function ShipmentEditor({
     mutationFn: async () => {
       if (!record) throw new ShipmentDraftExpiredError();
       const submitted = snapshot();
+      const values = structuredClone(form.state.values);
       const notes = form.getFieldValue('notes');
       const response = await saveExistingShipmentDraft({ ...record, notes }, submitted);
-      return { submitted, response, notes };
+      return { response, notes, values };
     },
-    onSuccess: ({ submitted, response, notes }) => {
-      const submittedFills = new Map(submitted.map((line) => [line.key, line.fill]));
-      const savedFills = new Map(
-        response.lineItems.map((line) => [
-          shipmentLineKey(line.orderable.id, line.lot?.id),
-          line.quantityShipped,
-        ]),
-      );
-      const persisted = lines.map((line) => {
-        const fill = savedFills.get(line.key);
-        return { ...line, fill: fill === undefined ? line.fill : fill };
-      });
-      for (const line of persisted) {
-        const key = shipmentFieldKey(line.key);
-        const raw = form.getFieldValue(`lines.${key}.fill`);
-        if (toOptionalWholeNumber(raw ?? '') === submittedFills.get(line.key))
-          form.setFieldValue(`lines.${key}`, { fill: String(line.fill ?? '') });
-      }
-      setBaseline(shipmentValues(persisted, notes));
+    onSuccess: ({ response, values }) => {
+      setBaseline(values);
       client.setQueryData(shipmentDraftOptions(order.id).queryKey, response);
       void client.invalidateQueries({ queryKey: queryKeys.stockCardSummaries.all });
       toast.success(t('orders.shipment.saved'), {
@@ -443,14 +489,21 @@ function ShipmentEditor({
     errorDescription: t('error.description'),
     refusedDescription: t('orders.shipment.cannot-view'),
   });
+  const confirmation = useRef<ShipmentConfirmation | undefined>(undefined);
   const mutation = useSessionMutation({
     mutationFn: async (kind: 'delete' | 'cancel' | 'confirm') => {
       if (kind === 'delete' && record) await deleteShipmentDraft(record.id);
       if (kind === 'cancel') await cancelOrder(order.id);
-      if (kind === 'confirm' && record)
+      if (kind === 'confirm' && record) {
+        if (!confirmation.current) throw new Error('Shipment confirmation is required');
         await confirmShipment(
-          shipmentConfirmBody({ ...record, notes: form.getFieldValue('notes') }, snapshot()),
+          shipmentConfirmBody(
+            { ...record, notes: form.getFieldValue('notes') },
+            snapshot(),
+            confirmation.current,
+          ),
         );
+      }
     },
     onSuccess: async (_, kind) => {
       onClosed();
@@ -492,9 +545,9 @@ function ShipmentEditor({
           onSubmit={(event) => event.preventDefault()}
           className="flex flex-col gap-4"
         >
-          {canSwitch && (
+          {canSwitch && access.canEdit && (
             <div className="flex justify-end" data-tour={TOUR_ANCHORS.orderUnit}>
-              <QuantityUnitToggle unit={unit} onUnitChange={setUnit} />
+              <QuantityUnitToggle unit={unit} onUnitChange={setUnit} disabled={saving} />
             </div>
           )}
           <ShipmentGrid
@@ -523,7 +576,9 @@ function ShipmentEditor({
         action={action}
         pending={pending}
         onClose={() => setAction(null)}
-        onConfirm={() => {
+        inventory={inventory}
+        onConfirm={(value) => {
+          confirmation.current = value;
           if (action === 'confirm' && !validate()) {
             setAction(null);
             return;

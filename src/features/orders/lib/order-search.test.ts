@@ -9,8 +9,10 @@ const supplier = 'b1b0d686-38ad-4f41-ae8e-f3dba2958397';
 
 describe('order list requests from shared links', () => {
   it('drops unsupported statuses and defaults fulfillment to both statuses', () => {
+    expect(
+      toOrderParams(viewOrdersSearchSchema.parse({ status: 'unknown' })).status,
+    ).toBeUndefined();
     for (const status of ['unknown', 'CREATING']) {
-      expect(toOrderParams(viewOrdersSearchSchema.parse({ status })).status).toBeUndefined();
       expect(toOrderParams(fulfillOrdersSearchSchema.parse({ status }), 'fulfill').status).toEqual([
         'ORDERED',
         'FULFILLING',

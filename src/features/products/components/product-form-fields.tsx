@@ -40,6 +40,15 @@ export const ProductFormFields = withForm({
             />
           )}
         </form.AppField>
+        {(['minimumTemperature', 'maximumTemperature', 'inBoxCubeDimension'] as const).map(
+          (name) => (
+            <form.AppField key={name} name={name}>
+              {(field) => (
+                <field.DecimalField disabled={disabled} label={t(`products.cold-chain.${name}`)} />
+              )}
+            </form.AppField>
+          ),
+        )}
         <FieldSet>
           <FieldLegend>{t('products.form.pack-size')}</FieldLegend>
           <FieldGroup>

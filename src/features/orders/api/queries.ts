@@ -13,6 +13,7 @@ import {
 } from '@/features/orders/api/api';
 import type { OrderSearchParams } from '@/features/orders/lib/order-search';
 import type { PodResponse, ProofOfDelivery } from '@/features/orders/lib/pod-types';
+import { validShipmentSavedLines } from '@/features/orders/lib/shipment-lines';
 import type { ShipmentSavedLine, ShipmentSummary } from '@/features/orders/lib/shipment-types';
 import {
   commonNodeIds,
@@ -216,7 +217,7 @@ export const shipmentProductsOptions = (summaries: readonly ShipmentSummary[]) =
     ),
   ]);
 export const shipmentSavedProductsOptions = (lines: readonly ShipmentSavedLine[]) =>
-  orderablesByIdentitiesOptions(lines.map((line) => line.orderable));
+  orderablesByIdentitiesOptions(validShipmentSavedLines(lines).map((line) => line.orderable));
 export const shipmentLotsOptions = (
   summaries: readonly ShipmentSummary[],
   savedLines: readonly ShipmentSavedLine[] = [],
@@ -226,7 +227,7 @@ export const shipmentLotsOptions = (
       ...summaries.flatMap((summary) =>
         (summary.canFulfillForMe ?? []).flatMap((card) => (card.lot ? [card.lot.id] : [])),
       ),
-      ...savedLines.flatMap((line) => (line.lot ? [line.lot.id] : [])),
+      ...validShipmentSavedLines(savedLines).flatMap((line) => (line.lot ? [line.lot.id] : [])),
     ]),
   ]);
 export const shipmentVvmOptions = (

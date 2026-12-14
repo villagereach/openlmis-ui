@@ -39,14 +39,14 @@ const lines = buildShipmentLines({
   products: [orderProduct, commodity],
   lots: [{ id: 'lot', lotCode: 'LOT' }],
 });
-function Harness() {
+function Harness({ unit = 'PACKS' }: { unit?: 'PACKS' | 'DOSES' }) {
   const form = useShipmentForm(shipmentValues(lines));
   return (
     <ShipmentGrid
       form={form}
       order={order}
       lines={lines}
-      unit="PACKS"
+      unit={unit}
       canEdit
       disabled={false}
       attempted={false}
@@ -60,7 +60,7 @@ it.each([false, true])(
     render(<Harness />);
     const ids = Array.from(document.querySelectorAll('[id]'), (node) => node.id);
     expect(ids).toHaveLength(new Set(ids).size);
-    const input = screen.getByRole('textbox', { name: 'orders.shipment.fill-label' });
+    const input = screen.getByRole('textbox', { name: 'selv.shipment.fill-label' });
     fireEvent.change(input, { target: { value: '3' } });
     await waitFor(() => expect(screen.getAllByText('3')).toHaveLength(3));
   },
@@ -75,3 +75,9 @@ it.each([false, true])(
     expect(screen.queryByText('18.5')).not.toBeInTheDocument();
   },
 );
+it('labels every fill row in doses on doses cards', () => {
+  layout.cards = true;
+  render(<Harness unit="DOSES" />);
+  expect(screen.queryByText('orders.shipment.fill')).not.toBeInTheDocument();
+  expect(screen.getAllByText('selv.shipment.fill-doses').length).toBeGreaterThan(1);
+});

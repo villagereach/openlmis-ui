@@ -24,11 +24,14 @@ import { useSessionMutation } from '@/hooks/use-session-mutation';
 import { apiErrorText, isSilentApiError } from '@/lib/api-error';
 import { DraftConflictError } from '@/lib/draft-store';
 import { queryKeys } from '@/lib/key-factory';
+import { LocalDataUnavailableError } from '@/lib/local-data';
 import { isOnline } from '@/lib/online';
 import { reportApiError } from '@/lib/report-error';
 
 export function useDeviceSubmission({
   kind,
+  homePair = true,
+  defaultReasonId,
   facilityId,
   programId,
   canViewStock,
@@ -41,6 +44,8 @@ export function useDeviceSubmission({
   assignments,
 }: {
   kind: ConfiguredEventKind;
+  homePair?: boolean;
+  defaultReasonId?: string;
   facilityId: string;
   programId: string;
   canViewStock: boolean;
@@ -53,7 +58,7 @@ export function useDeviceSubmission({
   assignments: readonly ValidAssignment[];
 }) {
   const config: EventKindConfig = EVENT_KINDS[kind];
-  const deviceDrafts = config.drafts === 'device';
+  const deviceDrafts = homePair && config.drafts === 'device';
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { t } = useTranslation();
@@ -63,6 +68,8 @@ export function useDeviceSubmission({
     form,
     cards,
     today,
+    undefined,
+    defaultReasonId,
   );
   const mutation = useSessionMutation({
     mutationFn: async (body: Parameters<typeof submitStockEvent>[0]) => {
@@ -108,6 +115,7 @@ export function useDeviceSubmission({
           delivery,
         };
       }
+      if (!homePair && !isOnline()) throw new LocalDataUnavailableError();
       return { eventId: await submitStockEvent(body), synced: true, delivery: undefined };
     },
     retry: false,

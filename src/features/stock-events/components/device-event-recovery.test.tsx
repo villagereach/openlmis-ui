@@ -454,8 +454,8 @@ it('opens the correction in the refused event kind editor', async () => {
   );
   await waitFor(() =>
     expect(navigation).toHaveBeenCalledWith({
-      to: '/stock-management/issue/$programId',
-      params: { programId: 'one' },
+      to: '/stock-management/issue/$facilityId/$programId',
+      params: { programId: 'one', facilityId: 'home' },
       replace: true,
     }),
   );

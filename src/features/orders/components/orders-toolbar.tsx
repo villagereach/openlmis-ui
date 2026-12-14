@@ -7,6 +7,7 @@ import {
 } from '@/components/data-table/data-table-filters';
 import { DataTableFilters } from '@/components/data-table/data-table-filters-popover';
 import { DateFilter } from '@/components/pickers/date-filter';
+import { SelvPeriodFilters } from '@/components/pickers/selv-period-filters';
 import type { ViewOrdersSearch } from '@/features/orders/lib/order-search';
 import type { OrderKind } from '@/lib/order-status';
 import { FULFILL_STATUSES, ORDER_STATUS, VIEW_FILTER_STATUSES } from '@/lib/order-status';
@@ -15,6 +16,8 @@ export const CLEARED_ORDER_FILTERS = {
   requestingFacilityId: undefined,
   programId: undefined,
   status: undefined,
+  processingScheduleId: undefined,
+  processingPeriodId: undefined,
   periodStart: undefined,
   periodEnd: undefined,
   page: undefined,
@@ -24,6 +27,8 @@ export const activeOrderFilterCount = (search: ViewOrdersSearch) =>
     search.requestingFacilityId,
     search.programId,
     search.status,
+    search.processingScheduleId,
+    search.processingPeriodId,
     search.periodStart,
     search.periodEnd,
   ].filter(Boolean).length;
@@ -100,6 +105,14 @@ export function OrdersToolbar({
           />
           {kind === 'view' && (
             <>
+              <SelvPeriodFilters
+                scheduleId={search.processingScheduleId}
+                periodId={search.processingPeriodId}
+                onScheduleChange={(value) =>
+                  change({ processingScheduleId: value, processingPeriodId: undefined })
+                }
+                onPeriodChange={(value) => change({ processingPeriodId: value })}
+              />
               <DateFilter
                 id="orders-period-start"
                 label={t('orders.view.filters.period-start')}

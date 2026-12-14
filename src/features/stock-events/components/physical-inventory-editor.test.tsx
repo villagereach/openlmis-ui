@@ -7,7 +7,7 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AxiosError, AxiosHeaders } from 'axios';
 import { useState } from 'react';
@@ -19,7 +19,7 @@ import { WorkspaceSlots } from '@/components/workspace/workspace-tabs';
 import { useLoginData } from '@/features/auth/store/login-data';
 import {
   createPhysicalInventoryLot,
-  deactivateInventoryStockCard,
+  deactivateInventoryStockCards,
   deletePhysicalInventory,
   fetchEligibleInventoryProducts,
   fetchInventoryStockLines,
@@ -100,7 +100,8 @@ vi.mock('@/hooks/use-quantity-unit', () => ({
 vi.mock('@/features/stock-events/api/physical-inventory-api', async (original) => ({
   ...(await original<typeof import('@/features/stock-events/api/physical-inventory-api')>()),
   createPhysicalInventoryLot: vi.fn(),
-  deactivateInventoryStockCard: vi.fn(),
+  fetchExistingInventoryLotCodes: vi.fn().mockResolvedValue([]),
+  deactivateInventoryStockCards: vi.fn(),
   savePhysicalInventory: vi.fn(),
   submitPhysicalInventory: vi.fn(),
   deletePhysicalInventory: vi.fn(),
@@ -135,7 +136,7 @@ beforeEach(() => {
   vi.mocked(fetchInventoryStockLines).mockResolvedValue(stock);
   vi.mocked(fetchEligibleInventoryProducts).mockResolvedValue(stock);
   vi.mocked(fetchInventorySummaries).mockResolvedValue([]);
-  vi.mocked(deactivateInventoryStockCard).mockResolvedValue(undefined);
+  vi.mocked(deactivateInventoryStockCards).mockResolvedValue(undefined);
   useLoginData
     .getState()
     .setLoginData({ referenceDataUserId: 'user', username: 'user', accessToken: 'token' });
@@ -291,13 +292,16 @@ it('confirms deactivation before making the request', async () => {
     { ...stock[0], stockOnHand: 0 },
   ]);
   await screen.findByRole('textbox', { name: 'stock-events.field-of' });
+  await user.click(screen.getByRole('checkbox', { name: 'Select A' }));
   await user.click(
-    screen.getByRole('button', { name: 'stock-events.field-of:physical-inventory.deactivate' }),
+    screen.getByRole('button', { name: 'selv.physical-inventory.deactivate-selected' }),
   );
-  expect(deactivateInventoryStockCard).not.toHaveBeenCalled();
+  expect(deactivateInventoryStockCards).not.toHaveBeenCalled();
   const dialog = screen.getByRole('dialog');
-  await user.click(within(dialog).getByRole('button', { name: 'physical-inventory.deactivate' }));
-  await waitFor(() => expect(deactivateInventoryStockCard).toHaveBeenCalledWith('A'));
+  await user.click(
+    within(dialog).getByRole('button', { name: 'selv.physical-inventory.deactivate-selected' }),
+  );
+  await waitFor(() => expect(deactivateInventoryStockCards).toHaveBeenCalledWith(['A']));
 });
 it('writes removal of the last locally added line so it cannot return on reopen', async () => {
   const local = {
@@ -476,10 +480,12 @@ it('requires Delete confirmation and clears the device copy after deletion', asy
   const user = userEvent.setup();
   setup();
   await screen.findByRole('textbox', { name: 'stock-events.field-of' });
-  await user.click(screen.getByRole('button', { name: 'physical-inventory.delete' }));
+  await user.click(screen.getByRole('button', { name: 'selv.physical-inventory.delete-draft' }));
   expect(deletePhysicalInventory).not.toHaveBeenCalled();
   await user.click(
-    within(screen.getByRole('dialog')).getByRole('button', { name: 'physical-inventory.delete' }),
+    within(screen.getByRole('dialog')).getByRole('button', {
+      name: 'selv.physical-inventory.delete-draft',
+    }),
   );
   await waitFor(() =>
     expect(clearInventoryLocal).toHaveBeenCalledWith(
@@ -850,9 +856,11 @@ it('deletes after a persistence failure without prompting to discard saved serve
   setup(undefined, onDeleted);
   await user.type(await screen.findByRole('textbox', { name: 'stock-events.field-of' }), '5');
   await screen.findAllByText('stock-events.draft-failed');
-  await user.click(screen.getByRole('button', { name: 'physical-inventory.delete' }));
+  await user.click(screen.getByRole('button', { name: 'selv.physical-inventory.delete-draft' }));
   await user.click(
-    within(screen.getByRole('dialog')).getByRole('button', { name: 'physical-inventory.delete' }),
+    within(screen.getByRole('dialog')).getByRole('button', {
+      name: 'selv.physical-inventory.delete-draft',
+    }),
   );
   await waitFor(() => expect(onDeleted).toHaveBeenCalled());
   expect(deletePhysicalInventory).toHaveBeenCalledWith('d');
@@ -865,12 +873,16 @@ it('allows Delete when eligibility fails while keeping Save and Submit disabled'
   vi.mocked(fetchEligibleInventoryProducts).mockRejectedValue(new Error('Failed'));
   await view.client.resetQueries({ queryKey: eligibleInventoryProductsOptions(draft).queryKey });
   await screen.findByText('physical-inventory.load-error-description');
-  expect(screen.getByRole('button', { name: 'physical-inventory.delete' })).toBeEnabled();
+  expect(
+    screen.getByRole('button', { name: 'selv.physical-inventory.delete-draft' }),
+  ).toBeEnabled();
   expect(screen.getByRole('button', { name: 'physical-inventory.save' })).toBeDisabled();
   expect(screen.getByRole('button', { name: 'stock-events.submit' })).toBeDisabled();
-  await user.click(screen.getByRole('button', { name: 'physical-inventory.delete' }));
+  await user.click(screen.getByRole('button', { name: 'selv.physical-inventory.delete-draft' }));
   await user.click(
-    within(screen.getByRole('dialog')).getByRole('button', { name: 'physical-inventory.delete' }),
+    within(screen.getByRole('dialog')).getByRole('button', {
+      name: 'selv.physical-inventory.delete-draft',
+    }),
   );
   await waitFor(() => expect(deletePhysicalInventory).toHaveBeenCalledWith('d'));
 });
@@ -989,12 +1001,13 @@ it.each([false, true])(
     const user = userEvent.setup();
     const view = setup({ size: 20, page: 1 }, undefined, undefined, allStock);
     await screen.findAllByRole('textbox', { name: 'stock-events.field-of' });
+    await user.click(screen.getByRole('checkbox', { name: 'Select A' }));
     await user.click(
-      screen.getByRole('button', { name: 'stock-events.field-of:physical-inventory.deactivate' }),
+      screen.getByRole('button', { name: 'selv.physical-inventory.deactivate-selected' }),
     );
     await user.click(
       within(screen.getByRole('dialog')).getByRole('button', {
-        name: 'physical-inventory.deactivate',
+        name: 'selv.physical-inventory.deactivate-selected',
       }),
     );
     await waitFor(() =>
@@ -1121,12 +1134,13 @@ it('refreshes Add Products after a duplicate lot refusal so the existing lot can
   };
   const add = await openLotPicker();
   await user.click(screen.getByRole('option', { name: 'physical-inventory.add-new-lot' }));
-  await user.type(
-    within(add).getByRole('textbox', { name: 'physical-inventory.new-lot-code' }),
-    'New Batch',
-  );
+  fireEvent.change(within(add).getByRole('textbox', { name: 'physical-inventory.new-lot-code' }), {
+    target: { value: 'New Batch' },
+  });
   await user.click(within(add).getByRole('button', { name: 'stock-events.add' }));
-  await user.type(within(add).getByRole('textbox', { name: 'stock-events.field-of' }), '1');
+  fireEvent.change(within(add).getByRole('textbox', { name: 'stock-events.field-of' }), {
+    target: { value: '1' },
+  });
   await user.click(within(add).getByRole('button', { name: 'physical-inventory.add-items' }));
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   await user.click(screen.getByRole('button', { name: 'physical-inventory.save' }));
@@ -1266,7 +1280,7 @@ it('disables conflict choices while loading and explains the disabled actions', 
   await waitFor(() => expect(load).toHaveFocus());
   for (const name of [
     'physical-inventory.save',
-    'physical-inventory.delete',
+    'selv.physical-inventory.delete-draft',
     'stock-events.submit',
   ]) {
     const button = screen.getByRole('button', { name, hidden: true });
@@ -1398,36 +1412,30 @@ it('stops autosaving after its own Save pre-check archives the current counts', 
 });
 
 it('refuses Deactivate offline after its confirmation was opened', async () => {
-  const error = vi.spyOn(toast, 'error');
   const user = userEvent.setup();
   const view = setup();
   view.client.setQueryData(inventoryStockLinesOptions(draft).queryKey, [
     { ...stock[0], stockOnHand: 0 },
   ]);
+  await user.click(await screen.findByRole('checkbox', { name: 'Select A' }));
   await user.click(
-    await screen.findByRole('button', {
-      name: 'stock-events.field-of:physical-inventory.deactivate',
-    }),
+    screen.getByRole('button', { name: 'selv.physical-inventory.deactivate-selected' }),
   );
   const confirm = within(screen.getByRole('dialog')).getByRole('button', {
-    name: 'physical-inventory.deactivate',
+    name: 'selv.physical-inventory.deactivate-selected',
   });
   act(() => {
     onlineManager.setOnline(false);
     confirm.click();
   });
-  expect(deactivateInventoryStockCard).not.toHaveBeenCalled();
-  await waitFor(() =>
-    expect(error).toHaveBeenCalledWith('physical-inventory.deactivate-error-title', {
-      description: 'offline.action-description',
-    }),
-  );
+  expect(deactivateInventoryStockCards).not.toHaveBeenCalled();
+  await waitFor(() => expect(confirm).toBeDisabled());
 });
 
 it('keeps the page open after a Deactivate timeout when counts could not be saved on the device', async () => {
   const error = vi.spyOn(toast, 'error');
   vi.mocked(writeInventoryLocal).mockRejectedValue(new Error('Quota exceeded'));
-  vi.mocked(deactivateInventoryStockCard).mockRejectedValueOnce(
+  vi.mocked(deactivateInventoryStockCards).mockRejectedValueOnce(
     new AxiosError('Timed out', AxiosError.ECONNABORTED, {
       method: 'post',
       headers: new AxiosHeaders(),
@@ -1442,12 +1450,13 @@ it('keeps the page open after a Deactivate timeout when counts could not be save
   const counts = await screen.findAllByRole('textbox', { name: 'stock-events.field-of' });
   await user.type(counts[1], '8');
   await screen.findByText('stock-events.draft-failed');
+  await user.click(screen.getByRole('checkbox', { name: 'Select A' }));
   await user.click(
-    screen.getByRole('button', { name: 'stock-events.field-of:physical-inventory.deactivate' }),
+    screen.getByRole('button', { name: 'selv.physical-inventory.deactivate-selected' }),
   );
   await user.click(
     within(screen.getByRole('dialog')).getByRole('button', {
-      name: 'physical-inventory.deactivate',
+      name: 'selv.physical-inventory.deactivate-selected',
     }),
   );
 

@@ -209,7 +209,7 @@ export function PhysicalInventoryPendingBody({
       />
       <WorkspaceFooterPortal width="wide">
         <Button size="lg" variant="destructive" disabled>
-          {t('physical-inventory.delete')}
+          {t('selv.physical-inventory.delete-draft')}
         </Button>
         <div className="flex flex-wrap justify-end gap-2">
           <Button size="lg" variant="outline" disabled>

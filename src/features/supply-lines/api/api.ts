@@ -6,6 +6,22 @@ import type {
 import { client } from '@/integrations/axios';
 import type { Page } from '@/lib/types';
 
+export type SupplyLineBody = {
+  program: { id: string };
+  supervisoryNode: { id: string };
+  supplyingFacility: { id: string };
+  description: string;
+};
+
+export async function saveSupplyLine(body: SupplyLineBody, id?: string) {
+  if (id) await client.put(`/supplyLines/${id}`, body);
+  else await client.post('/supplyLines', body);
+}
+
+export async function deleteSupplyLine(id: string) {
+  await client.delete(`/supplyLines/${id}`);
+}
+
 type SupplyLineMembership = {
   supervisoryNode?: {
     requisitionGroup?: {

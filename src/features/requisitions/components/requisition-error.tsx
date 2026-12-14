@@ -5,6 +5,7 @@ import { requisitionReturnTarget } from '@/features/requisitions/lib/requisition
 
 const BACK_LABELS = {
   '/requisitions/initiate': 'requisitions.requisition.back-initiate',
+  '/requisitions/selv-approval-list': 'selv.batch.district',
   '/requisitions/approve': 'requisitions.requisition.back-approve',
   '/requisitions/view': 'requisitions.requisition.back',
 } as const;

@@ -22,6 +22,8 @@ export type RequisitionProduct = Pick<
   | 'productCode'
   | 'fullProductName'
   | 'netContent'
+  | 'maximumTemperature'
+  | 'inBoxCubeDimension'
   | 'packRoundingThreshold'
   | 'roundToZero'
   | 'dispensable'

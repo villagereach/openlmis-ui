@@ -268,15 +268,15 @@ describe('applyBranding', () => {
     applyBranding(DEFAULT_APP_CONFIGURATION);
 
     const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-    expect(document.title).toBe('OpenLMIS');
+    expect(document.title).toBe('SELV-V3 OpenLMIS');
     expect(icon?.getAttribute('href')).toBe(DEFAULT_LOGO_URL);
-    expect(DEFAULT_LOGO_URL).toBe(`${import.meta.env.BASE_URL}olmis.png`);
+    expect(DEFAULT_LOGO_URL).toBe(`${import.meta.env.BASE_URL}selv-logo.png`);
   });
 });
 
 describe('getAppName', () => {
   it('is the configured name, or OpenLMIS', () => {
-    expect(getAppName(DEFAULT_APP_CONFIGURATION)).toBe('OpenLMIS');
+    expect(getAppName(DEFAULT_APP_CONFIGURATION)).toBe('SELV-V3 OpenLMIS');
     expect(getAppName(parseAppConfiguration(stored))).toBe('SIGECA');
   });
 });

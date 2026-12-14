@@ -61,7 +61,7 @@ function renderSidebar(
         '/administration/users': { rights: ['USERS_MANAGE'] },
         '/settings': { rights: ['SYSTEM_SETTINGS_MANAGE'] },
         '/stock-management/adjustments': { rights: ['STOCK_ADJUST'] },
-        '/stock-management/unpack': { rights: ['STOCK_ADJUST'] },
+        '/stock-management/receive': { rights: ['STOCK_ADJUST'] },
       },
     },
   );
@@ -185,7 +185,7 @@ describe('AppSidebar sections', () => {
     await userEvent.click(section(stock));
     await act(() => router.navigate({ to: '/stock-management/adjustments' }));
     await userEvent.click(section(stock));
-    await act(() => router.navigate({ to: '/stock-management/unpack' }));
+    await act(() => router.navigate({ to: '/stock-management/receive' }));
 
     expect(section(stock)).toHaveAttribute('aria-expanded', 'true');
     expect(section(administration)).toHaveAttribute('aria-expanded', 'true');
@@ -240,19 +240,20 @@ describe('offline navigation', () => {
   it('opens the offline dialog from an expanded sidebar item and returns focus', async () => {
     onlineManager.setOnline(false);
     renderSidebar(['STOCK_ADJUST', 'USERS_MANAGE'], { path: '/stock-management/adjustments' });
-    const unpack = await screen.findByRole('button', { name: 'nav.stock-management.unpack' });
-    expect(unpack).not.toHaveAttribute('aria-disabled', 'true');
-    expect(unpack).toHaveAttribute('data-unavailable');
-    expect(unpack).not.toHaveAttribute('disabled');
-    expect(unpack).not.toHaveAttribute('href');
-    expect(unpack).toHaveAccessibleDescription('offline.connection-required');
-    unpack.focus();
+    await userEvent.click(await screen.findByRole('button', { name: 'nav.administration' }));
+    const users = await screen.findByRole('button', { name: 'nav.administration.users' });
+    expect(users).not.toHaveAttribute('aria-disabled', 'true');
+    expect(users).toHaveAttribute('data-unavailable');
+    expect(users).not.toHaveAttribute('disabled');
+    expect(users).not.toHaveAttribute('href');
+    expect(users).toHaveAccessibleDescription('offline.connection-required');
+    users.focus();
     await userEvent.keyboard(' ');
     expect(
       await screen.findByRole('alertdialog', { name: 'offline.navigation-title' }),
     ).toHaveTextContent('offline.navigation-unavailable');
     await userEvent.click(screen.getByRole('button', { name: 'dialog.close' }));
-    await waitFor(() => expect(unpack).toHaveFocus());
+    await waitFor(() => expect(users).toHaveFocus());
     expect(screen.getByRole('link', { name: 'nav.stock-management.adjustments' })).toHaveAttribute(
       'data-active',
     );
@@ -260,17 +261,17 @@ describe('offline navigation', () => {
 
   it('opens the offline dialog from the collapsed rail flyout and returns focus', async () => {
     onlineManager.setOnline(false);
-    renderSidebar(['STOCK_ADJUST'], { defaultOpen: false });
-    await userEvent.click(await screen.findByRole('button', { name: 'nav.stock-management' }));
-    const unpack = await screen.findByRole('menuitem', { name: 'nav.stock-management.unpack' });
-    expect(unpack).toHaveAttribute('data-unavailable');
-    unpack.focus();
+    renderSidebar(['USERS_MANAGE'], { defaultOpen: false });
+    await userEvent.click(await screen.findByRole('button', { name: 'nav.administration' }));
+    const users = await screen.findByRole('menuitem', { name: 'nav.administration.users' });
+    expect(users).toHaveAttribute('data-unavailable');
+    users.focus();
     await userEvent.keyboard('{Enter}');
     expect(
       await screen.findByRole('alertdialog', { name: 'offline.navigation-title' }),
     ).toHaveTextContent('offline.navigation-unavailable');
     await userEvent.click(screen.getByRole('button', { name: 'dialog.close' }));
-    await waitFor(() => expect(unpack).toHaveFocus());
+    await waitFor(() => expect(users).toHaveFocus());
   });
 });
 

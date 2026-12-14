@@ -1,5 +1,10 @@
+import {
+  type ShipmentConfirmation,
+  shipmentTransportFields,
+} from '@/features/orders/lib/selv-shipment';
 import type { ShipmentLine } from '@/features/orders/lib/shipment-lines';
 import type { ShipmentBody, ShipmentDraftBody } from '@/features/orders/lib/shipment-types';
+import { toWholeNumber } from '@/lib/whole-number';
 
 function bodyLines(lines: readonly ShipmentLine[], mode: 'create' | 'save' | 'confirm') {
   return lines.map((line) => {
@@ -31,8 +36,24 @@ export function shipmentSaveBody(
 export function shipmentConfirmBody(
   draft: DraftIdentity,
   lines: readonly ShipmentLine[],
+  confirmation: ShipmentConfirmation,
 ): ShipmentBody {
   return {
+    shipmentDate: confirmation.shipmentDate,
+    extraData: Object.fromEntries(
+      shipmentTransportFields.flatMap((key) =>
+        confirmation[key] === ''
+          ? []
+          : [
+              [
+                key,
+                key === 'volumesCount' || key === 'icePacksCount'
+                  ? String(toWholeNumber(confirmation[key]))
+                  : confirmation[key],
+              ],
+            ],
+      ),
+    ),
     order: { id: draft.order.id },
     notes: draft.notes,
     lineItems: bodyLines(lines, 'confirm'),

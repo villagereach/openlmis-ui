@@ -181,14 +181,14 @@ describe('AssignmentsTable', () => {
     const name = 'Balaka District Hospital for Health Center in EPI';
 
     await user.click(await screen.findByRole('checkbox', { name: `Select ${name}` }));
-    expect(onPickedChange).toHaveBeenCalledWith(new Map([['a2', name]]), '|');
+    expect(onPickedChange).toHaveBeenCalledWith(new Map([['a2', name]]), '||');
 
     await user.click(
       within(screen.getByRole('group', { name: `Actions For ${name}` })).getByRole('button', {
         name: 'Delete',
       }),
     );
-    expect(onDelete).toHaveBeenCalledWith({ id: 'a2', name }, '|');
+    expect(onDelete).toHaveBeenCalledWith({ id: 'a2', name }, '||');
   });
 
   it('picks a card from its band, or the whole page, and deletes from its band', async () => {
@@ -197,7 +197,7 @@ describe('AssignmentsTable', () => {
     const name = 'Balaka District Hospital for Health Center in EPI';
 
     await user.click(await screen.findByText('Balaka District Hospital'));
-    expect(onPickedChange).toHaveBeenLastCalledWith(new Map([['a2', name]]), '|');
+    expect(onPickedChange).toHaveBeenLastCalledWith(new Map([['a2', name]]), '||');
     expect(screen.getByRole('checkbox', { name: `Select ${name}` })).toBeVisible();
 
     await user.click(screen.getByText('Select Page'));
@@ -206,7 +206,7 @@ describe('AssignmentsTable', () => {
         ['a2', name],
         ['a3', 'NGO for Health Center in Essential Meds'],
       ]),
-      '|',
+      '||',
     );
 
     const actions = screen.getByRole('group', {
@@ -215,7 +215,7 @@ describe('AssignmentsTable', () => {
     await user.click(within(actions).getByRole('button', { name: 'Delete' }));
     expect(onDelete).toHaveBeenCalledWith(
       { id: 'a3', name: 'NGO for Health Center in Essential Meds' },
-      '|',
+      '||',
     );
   });
 

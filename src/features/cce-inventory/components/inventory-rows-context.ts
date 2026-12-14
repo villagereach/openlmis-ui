@@ -3,6 +3,7 @@ import type { InventoryAlert, InventoryItem } from '@/features/cce-inventory/lib
 
 export type InventoryRowActions = {
   details: (item: InventoryItem) => void;
+  remove?: (item: InventoryItem) => void;
   statusUpdate: ((item: InventoryItem) => void) | undefined;
 };
 

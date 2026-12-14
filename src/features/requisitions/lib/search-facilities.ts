@@ -93,9 +93,7 @@ export const activeRequisitionFilterCount = (search: RequisitionSearch) =>
 export const hasRequisitionFilters = (search: RequisitionSearch) =>
   activeRequisitionFilterCount(search) > 0;
 
-export function toRequisitionQuery(
-  search: RequisitionSearch & { facility: string },
-): RequisitionsQuery {
+export function toRequisitionQuery(search: RequisitionSearch): RequisitionsQuery {
   const { pageIndex, pageSize } = toPaginationState(search, REQUISITIONS_PAGE_SIZE);
   return {
     facility: search.facility,

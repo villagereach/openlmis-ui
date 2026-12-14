@@ -10,7 +10,7 @@ import {
 const p = '11111111-1111-4111-8111-111111111111';
 const f = '22222222-2222-4222-8222-222222222222';
 describe('POD list search', () => {
-  it('validates UUIDs and uses the View Orders sort fields and stable POD status request', () => {
+  it('validates UUIDs and defaults unsupported sorts to date with the five POD statuses', () => {
     expect(
       podSearchSchema.parse({ programId: 'bad', requestingFacilityId: f, sort: 'bad' }),
     ).toEqual({ requestingFacilityId: f });
@@ -24,7 +24,7 @@ describe('POD list search', () => {
       'SHIPPED',
       'IN_ROUTE',
     ]);
-    expect(params.sort).toEqual(['orderCode,asc', 'createdDate,desc', 'id,asc']);
+    expect(params.sort).toEqual(['createdDate,asc', 'id,asc']);
     expect(toPodParams({}).sort).toEqual(['createdDate,desc', 'id,asc']);
   });
   it('adds sole choices even to supplier-only links, without replacing explicit selections', () => {

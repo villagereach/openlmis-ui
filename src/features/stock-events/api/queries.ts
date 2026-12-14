@@ -4,6 +4,7 @@ import {
   fetchFacilityOrderableFulfills,
   fetchLotsByTradeItems,
   fetchOrderablesByIds,
+  fetchReason,
   fetchValidReasons,
 } from '@/features/reference-data/api/api';
 import {
@@ -37,6 +38,7 @@ import {
   type ReceiveCatalogView,
   receiveCatalogView,
 } from '@/features/stock-events/lib/receive-catalog-view';
+import { lockedReasonAssignments } from '@/features/stock-events/lib/selv-event-policy';
 import type {
   EventStockCardsFilter,
   EventStockOnHandFilter,
@@ -79,10 +81,29 @@ export const eventStockCardsOptions = (filter: EventStockCardsFilter, bundle?: H
 export const eventValidReasonsOptions = (
   filter: { program: string; facilityType: string },
   bundle?: HomeStockScope,
+  defaultReasonId?: string,
 ) =>
   queryOptions({
-    queryKey: bundle ? homeStockBundleKeys.reasons(bundle) : queryKeys.validReasons.list(filter),
-    queryFn: async () => (bundle ? getHomeStockBundle(bundle) : fetchValidReasons(filter)),
+    queryKey: defaultReasonId
+      ? [
+          ...(bundle ? homeStockBundleKeys.reasons(bundle) : queryKeys.validReasons.list(filter)),
+          defaultReasonId,
+        ]
+      : bundle
+        ? homeStockBundleKeys.reasons(bundle)
+        : queryKeys.validReasons.list(filter),
+    queryFn: async () => {
+      if (!defaultReasonId) return bundle ? getHomeStockBundle(bundle) : fetchValidReasons(filter);
+      const server = async () => lockedReasonAssignments(await fetchReason(defaultReasonId));
+      if (!bundle) return server();
+      return onlineOrDevice(server, async () => {
+        const reason = (await readHomeStockBundle(bundle)).configuredReasons?.find(
+          (item) => item.id === defaultReasonId,
+        );
+        if (!reason) throw new LocalDataUnavailableError();
+        return lockedReasonAssignments(reason);
+      });
+    },
     select: (result) => (Array.isArray(result) ? result : result.reasons),
     networkMode: 'always',
     ...offlineAccessQuery(30_000),
@@ -146,6 +167,7 @@ const APPROVED_PRODUCTS_PAGE_SIZE = 100;
 export type ReceiveDevice = {
   stock: HomeStockScope;
   online: boolean;
+  allowDevice?: boolean;
 };
 
 export const receiveDevice = (
@@ -179,6 +201,8 @@ function receiveQuery<T>(
   pick: (view: ReceiveCatalogView) => T,
   staleTime: number,
 ) {
+  if (device.allowDevice === false)
+    return queryOptions({ queryKey, queryFn: server, staleTime, networkMode: 'always' });
   return deviceQuery({
     queryKey: [
       ...queryKey,
@@ -276,6 +300,7 @@ export async function fetchReceiveTradeItem(
       offline: false,
     }),
     async () => {
+      if (device.allowDevice === false) throw new LocalDataUnavailableError();
       const view = await queryClient.fetchQuery(receiveCatalogOptions(device));
       if (!view.scanning) throw new LocalDataUnavailableError();
       return {

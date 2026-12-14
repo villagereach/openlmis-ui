@@ -20,7 +20,11 @@ import {
   fetchProgramLookup,
   fetchSupervisoryNodesByIds,
 } from '@/features/reference-data/api/api';
-import { fetchRequisition, fetchStatusMessages } from '@/features/requisitions/api/api';
+import {
+  fetchAvailableCceCapacity,
+  fetchRequisition,
+  fetchStatusMessages,
+} from '@/features/requisitions/api/api';
 import { buildRequisitionDraft } from '@/features/requisitions/lib/draft';
 import { column, line, product, record } from '@/features/requisitions/lib/fixtures/builders';
 import type { RequisitionRecord } from '@/features/requisitions/lib/types';
@@ -127,6 +131,7 @@ vi.mock('@/features/reference-data/api/api', () => ({
 }));
 vi.mock('@/features/requisitions/api/api', async (original) => ({
   ...(await original<typeof import('@/features/requisitions/api/api')>()),
+  fetchAvailableCceCapacity: vi.fn(async () => 100),
   fetchRequisition: vi.fn(),
   fetchStatusMessages: vi.fn(async () => []),
   fetchUnskipSetting: vi.fn(async () => ({ unskipRequisition: false })),
@@ -201,6 +206,7 @@ function renderRoute(
 afterEach(() => {
   cleanup();
   modelTracking.enabled = false;
+  vi.mocked(fetchAvailableCceCapacity).mockResolvedValue(100);
   useLoginData.setState({ referenceDataUserId: null });
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
@@ -504,6 +510,74 @@ it('syncs with If-Match before submitting with an idempotency key and returns to
   expect(await getLocalDb().table('requisitionDrafts').get('r')).toBeUndefined();
   queryClient.clear();
 });
+it.each([true, false])(
+  'saves cold chain metadata from the edited quantities while preserving server extras, capacity available: %s',
+  async (available) => {
+    useLoginData
+      .getState()
+      .setLoginData({ referenceDataUserId: 'u', username: 'u', accessToken: 'token' });
+    await getLocalDb().table('requisitionDrafts').clear();
+    vi.mocked(fetchPermissionStrings).mockResolvedValue([
+      'REQUISITION_VIEW|f|program',
+      'REQUISITION_CREATE|f|program',
+    ]);
+    vi.mocked(fetchOrderablesByIdentities).mockResolvedValue([
+      {
+        ...product({
+          maximumTemperature: { value: 8, temperatureMeasurementUnitCode: 'CEL' },
+          inBoxCubeDimension: { value: 25, measurementUnitCode: 'MLT' },
+        }),
+        description: '',
+      },
+    ]);
+    if (!available)
+      vi.mocked(fetchAvailableCceCapacity).mockRejectedValue(new Error('Unavailable'));
+    const base: RequisitionRecord = {
+      ...editingRecord(),
+      template: {
+        columnsMap: {
+          requestedQuantity: column('requestedQuantity', 0, {
+            source: 'USER_INPUT',
+            columnDefinition: { columnType: 'NUMERIC' },
+          }),
+        },
+      },
+      requisitionLineItems: [
+        {
+          ...line({ requestedQuantity: 10 }),
+          orderable: { id: 'product', versionNumber: 1 },
+          approvedProduct: { id: 'approved', versionNumber: 1 },
+        },
+      ],
+      extraData: { originalRequisition: 'original', custom: 'kept', availableCceCapacity: 7 },
+    };
+    vi.mocked(fetchRequisition).mockResolvedValue(base);
+    const put = vi.spyOn(client, 'put').mockResolvedValue({ data: base, headers: {} });
+    const { queryClient } = renderRoute('/requisitions/view/r');
+    const input = await screen.findByRole('textbox', { name: 'requestedQuantity: Product (P1)' });
+    await waitFor(() => expect(input).toBeEnabled());
+    fireEvent.change(input, { target: { value: '26' } });
+    const sync = screen.getByRole('button', { name: 'requisitions.edit.actions.sync' });
+    await waitFor(() => expect(sync).toBeEnabled());
+    fireEvent.click(sync);
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith(
+        '/v2/requisitions/r',
+        expect.objectContaining({
+          extraData: {
+            originalRequisition: 'original',
+            custom: 'kept',
+            availableCceCapacity: available ? 100 : 7,
+            orderVolume: 0.75,
+          },
+        }),
+        expect.anything(),
+      ),
+    );
+    queryClient.clear();
+  },
+);
+
 it('jumps to the first invalid cell on another page after closing validation', async () => {
   const { router, queryClient } = await openEditor(true);
   expect(screen.queryByRole('button', { name: /Page 2:/ })).not.toBeInTheDocument();

@@ -22,32 +22,59 @@ const packSize = (required: ParseKeys, min?: { value: number; tooSmall: ParseKey
 export const needsDispensingUnit = (product: ProductDetail) => !product.dispensable.sizeCode;
 
 export function productFormSchema(refusedCodes: readonly string[], { unitRequired = true } = {}) {
-  return z.object({
-    productCode: z
-      .string()
-      .trim()
-      .min(1, errorKey('products.form.code-required'))
-      .refine(
-        (code) => !refusedCodes.some((refused) => sameCode(refused, code)),
-        errorKey('products.form.code-taken'),
+  const decimal = z
+    .string()
+    .refine(
+      (value) =>
+        value.trim() === '' ||
+        (/^-?\d+(?:[.,]\d+)?$/.test(value.trim()) &&
+          Number.isFinite(Number(value.replace(',', '.')))),
+      errorKey('products.cold-chain.invalid-number'),
+    );
+  return z
+    .object({
+      minimumTemperature: decimal,
+      maximumTemperature: decimal,
+      inBoxCubeDimension: decimal.refine(
+        (value) => value.trim() === '' || Number(value.replace(',', '.')) > 0,
+        errorKey('products.cold-chain.volume-positive'),
       ),
-    fullProductName: z.string(),
-    description: z.string(),
-    dispensingUnit: unitRequired
-      ? z.string().trim().min(1, errorKey('products.form.dispensing-unit-required'))
-      : z.string(),
-    netContent: packSize(errorKey('products.form.net-content-required'), {
-      value: 1,
-      tooSmall: errorKey('products.form.net-content-too-small'),
-    }),
-    packRoundingThreshold: packSize(errorKey('products.form.pack-rounding-threshold-required')),
-    roundToZero: z.boolean(),
-  });
+      productCode: z
+        .string()
+        .trim()
+        .min(1, errorKey('products.form.code-required'))
+        .refine(
+          (code) => !refusedCodes.some((refused) => sameCode(refused, code)),
+          errorKey('products.form.code-taken'),
+        ),
+      fullProductName: z.string(),
+      description: z.string(),
+      dispensingUnit: unitRequired
+        ? z.string().trim().min(1, errorKey('products.form.dispensing-unit-required'))
+        : z.string(),
+      netContent: packSize(errorKey('products.form.net-content-required'), {
+        value: 1,
+        tooSmall: errorKey('products.form.net-content-too-small'),
+      }),
+      packRoundingThreshold: packSize(errorKey('products.form.pack-rounding-threshold-required')),
+      roundToZero: z.boolean(),
+    })
+    .refine(
+      (value) =>
+        value.minimumTemperature.trim() === '' ||
+        value.maximumTemperature.trim() === '' ||
+        Number(value.minimumTemperature.replace(',', '.')) <=
+          Number(value.maximumTemperature.replace(',', '.')),
+      { path: ['minimumTemperature'], message: errorKey('products.cold-chain.temperature-order') },
+    );
 }
 
 export type ProductFormValues = z.infer<ReturnType<typeof productFormSchema>>;
 
 export const EMPTY_PRODUCT_FORM: ProductFormValues = {
+  minimumTemperature: '',
+  maximumTemperature: '',
+  inBoxCubeDimension: '',
   productCode: '',
   fullProductName: '',
   description: '',
@@ -61,6 +88,21 @@ const optionalText = (text: string) => text.trim() || undefined;
 
 export function toCreateProductBody(values: ProductFormValues): CreateProductBody {
   return {
+    minimumTemperature: values.minimumTemperature.trim()
+      ? {
+          value: Number(values.minimumTemperature.replace(',', '.')),
+          temperatureMeasurementUnitCode: 'CEL',
+        }
+      : undefined,
+    maximumTemperature: values.maximumTemperature.trim()
+      ? {
+          value: Number(values.maximumTemperature.replace(',', '.')),
+          temperatureMeasurementUnitCode: 'CEL',
+        }
+      : undefined,
+    inBoxCubeDimension: values.inBoxCubeDimension.trim()
+      ? { value: Number(values.inBoxCubeDimension.replace(',', '.')), measurementUnitCode: 'MLT' }
+      : undefined,
     productCode: toCode(values.productCode),
     fullProductName: optionalText(values.fullProductName),
     description: optionalText(values.description),
@@ -73,6 +115,12 @@ export function toCreateProductBody(values: ProductFormValues): CreateProductBod
 
 export function toProductFormValues(product: ProductDetail): ProductFormValues {
   return {
+    minimumTemperature:
+      product.minimumTemperature == null ? '' : String(product.minimumTemperature.value),
+    maximumTemperature:
+      product.maximumTemperature == null ? '' : String(product.maximumTemperature.value),
+    inBoxCubeDimension:
+      product.inBoxCubeDimension == null ? '' : String(product.inBoxCubeDimension.value),
     productCode: product.productCode,
     fullProductName: product.fullProductName ?? '',
     description: product.description ?? '',
@@ -107,6 +155,9 @@ const savedText = (value: string | null | undefined) => value?.trim() || null;
 export function hasProductChanges(values: ProductFormValues, saved: ProductDetail) {
   const body = toProductUpdateBody(values, saved);
   return (
+    (['minimumTemperature', 'maximumTemperature', 'inBoxCubeDimension'] as const).some(
+      (key) => body[key]?.value !== saved[key]?.value,
+    ) ||
     body.productCode !== saved.productCode ||
     body.fullProductName !== savedText(saved.fullProductName) ||
     body.description !== savedText(saved.description) ||

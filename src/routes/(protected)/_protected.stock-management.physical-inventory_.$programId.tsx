@@ -218,6 +218,7 @@ function InventoryPage() {
                 right={RIGHT}
                 userId={userId}
                 username={username}
+                onReloadDraft={() => router.invalidate()}
                 onDeleted={() => navigate({ to: '/stock-management/physical-inventory' })}
                 onSubmitted={() =>
                   navigate({

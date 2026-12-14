@@ -221,7 +221,7 @@ export function RequisitionGridView({
       }),
     [selected, hidden, product, search.skipped, skipFilter],
   );
-  const pagination = toPaginationState(detailTableSearch(search));
+  const pagination = toPaginationState(detailTableSearch(search), 25);
   const pageIndex = Math.min(
     pagination.pageIndex,
     Math.max(0, Math.ceil(filtered.length / pagination.pageSize) - 1),
@@ -345,8 +345,8 @@ export function RequisitionGridView({
       onSearchChange(
         (previous) => {
           return changeDetailPaging(previous, (current) => {
-            const pagination = toPaginationState(current);
-            return fromPaginationState(pagination, functionalUpdate(updater, pagination));
+            const pagination = toPaginationState(current, 25);
+            return fromPaginationState(pagination, functionalUpdate(updater, pagination), 25);
           });
         },
         false,

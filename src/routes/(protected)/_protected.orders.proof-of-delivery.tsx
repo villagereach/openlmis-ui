@@ -1,14 +1,11 @@
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, redirect } from '@tanstack/react-router';
-import { ClipboardCheckIcon, ShieldAlertIcon } from 'lucide-react';
+import { CalendarX2Icon, ClipboardCheckIcon, ShieldAlertIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { QueryBoundary } from '@/components/app-shell/query-boundary';
-import {
-  DataTableCard,
-  DataTableEmpty,
-  DataTableToolbar,
-} from '@/components/data-table/data-table';
+import { DataTableCard, DataTableEmpty } from '@/components/data-table/data-table';
+import { Button } from '@/components/ui/button';
 import {
   Workspace,
   WorkspaceContent,
@@ -32,6 +29,8 @@ import {
   PodSearchPickerSkeleton,
   type PodSelection,
 } from '@/features/orders/components/pod-search-picker';
+import { SelvPodToolbar } from '@/features/orders/components/selv-pod-toolbar';
+import { invalidDateRange } from '@/features/orders/lib/order-search';
 import {
   canSearchPods,
   type PodListSearch,
@@ -81,7 +80,7 @@ export const Route = createFileRoute('/(protected)/_protected/orders/proof-of-de
         ]),
       );
       queryClient.prefetchQuery(deploymentTimeZoneOptions());
-      if (canSearchPods(search))
+      if (canSearchPods(search) && !invalidDateRange(search))
         queryClient.prefetchQuery(ordersSearchOptions(toPodParams(search)));
     }
     return { programs, allowed, refused };
@@ -186,6 +185,7 @@ function PodBody({
     refused: boolean;
   };
 }) {
+  const { t } = useTranslation();
   const { data: unsortedFacilities } = useSuspenseQuery(
     viewSupplierFacilitiesOptions([
       ...data.allowed.requestingFacilityIds,
@@ -243,29 +243,54 @@ function PodBody({
           </div>
           {ready ? (
             <>
-              <DataTableToolbar align="end">
-                <div className="flex-1 @2xl/main:flex-none">
+              <SelvPodToolbar
+                search={search}
+                onFilterChange={(patch) => updateSearch(patch, true)}
+                view={
                   <OrdersViewOptions
                     kind="pod"
                     columnView={columnView}
                     search={search}
                     onSearchChange={updateSearch}
                   />
-                </div>
-              </DataTableToolbar>
-              <QueryBoundary
-                errorComponent={OrdersError}
-                pendingFallback={skeleton}
-                resetKey={JSON.stringify(toPodParams(search))}
-              >
-                <OrdersTable
-                  kind="pod"
-                  cards={columnView.cards}
-                  columns={columnView.columnView.visibility}
-                  search={search}
-                  onSearchChange={updateSearch}
-                />
-              </QueryBoundary>
+                }
+              />
+              {invalidDateRange(search) ? (
+                <DataTableCard>
+                  <DataTableEmpty
+                    icon={<CalendarX2Icon />}
+                    title={t('orders.view.date-range-title')}
+                    description={t('orders.view.date-range-description')}
+                    action={
+                      <Button
+                        variant="outline"
+                        onClick={() =>
+                          updateSearch(
+                            { periodStart: undefined, periodEnd: undefined, page: undefined },
+                            true,
+                          )
+                        }
+                      >
+                        {t('orders.view.clear-dates')}
+                      </Button>
+                    }
+                  />
+                </DataTableCard>
+              ) : (
+                <QueryBoundary
+                  errorComponent={OrdersError}
+                  pendingFallback={skeleton}
+                  resetKey={JSON.stringify(toPodParams(search))}
+                >
+                  <OrdersTable
+                    kind="pod"
+                    cards={columnView.cards}
+                    columns={columnView.columnView.visibility}
+                    search={search}
+                    onSearchChange={updateSearch}
+                  />
+                </QueryBoundary>
+              )}
             </>
           ) : (
             <Outcome state={pending ? 'pending' : 'pick'} />

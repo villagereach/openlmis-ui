@@ -9,15 +9,10 @@ import {
   FormDialogSubmit,
   FormDialogTitle,
 } from '@/components/form-dialog/form-dialog';
-import { productName } from '@/features/reference-data/lib/product-name';
-import { inventoryLotCode } from '@/features/stock-events/lib/physical-inventory-lines';
-import { canDeactivateInventoryLine } from '@/features/stock-events/lib/physical-inventory-products';
-import type { InventoryLine } from '@/features/stock-events/lib/physical-inventory-types';
 
 export function InventoryDeactivateDialog({
   open = true,
   onOpenChangeComplete,
-  line,
   pending,
   online,
   onClose,
@@ -25,7 +20,6 @@ export function InventoryDeactivateDialog({
 }: {
   open?: boolean;
   onOpenChangeComplete?: (open: boolean) => void;
-  line: InventoryLine;
   pending: boolean;
   online: boolean;
   onClose: () => void;
@@ -43,22 +37,19 @@ export function InventoryDeactivateDialog({
     >
       <FormDialogForm
         onSubmit={() => {
-          if (!pending && canDeactivateInventoryLine(line, online)) onConfirm();
+          if (!pending && online) onConfirm();
         }}
       >
         <FormDialogHeader>
-          <FormDialogTitle>{t('physical-inventory.deactivate')}</FormDialogTitle>
+          <FormDialogTitle>{t('selv.physical-inventory.deactivate-selected')}</FormDialogTitle>
           <FormDialogDescription>
-            {t('physical-inventory.deactivate-confirm', {
-              product: productName(line.orderable),
-              lot: inventoryLotCode(line) ?? t('stock-events.no-lot-defined'),
-            })}
+            {t('selv.physical-inventory.deactivate-confirm')}
           </FormDialogDescription>
         </FormDialogHeader>
         <FormDialogFooter>
           <FormDialogCancel disabled={pending}>{t('stock-events.cancel')}</FormDialogCancel>
-          <FormDialogSubmit pending={pending} disabled={!canDeactivateInventoryLine(line, online)}>
-            {t('physical-inventory.deactivate')}
+          <FormDialogSubmit pending={pending} disabled={!online}>
+            {t('selv.physical-inventory.deactivate-selected')}
           </FormDialogSubmit>
         </FormDialogFooter>
       </FormDialogForm>

@@ -37,8 +37,8 @@ it('sends the writable body and uses the shared PDF transport', async () => {
   expect(await saveProofOfDelivery('pod', body)).toEqual({ id: 'pod', ...body });
   expect(client.put).toHaveBeenCalledWith('/proofsOfDelivery/pod', body);
   fetchProofOfDeliveryPdf('pod', 'ar');
-  expect(fetchReport).toHaveBeenCalledWith('/proofsOfDelivery/pod/print', {
-    format: 'pdf',
-    lang: 'ar',
-  });
+  expect(fetchReport).toHaveBeenCalledWith(
+    '/reports/templates/common/2db2b18e-ceff-4d24-b20b-5a232608f8a4/pdf?orderId=pod&lang=ar',
+    undefined,
+  );
 });

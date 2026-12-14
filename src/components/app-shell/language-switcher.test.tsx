@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useTranslation } from 'react-i18next';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -42,57 +42,51 @@ function Page() {
 }
 
 describe('LanguageSwitcher', () => {
-  it.each([
-    ['es', 'Español', 'Usuarios'],
-    ['fr', 'Français', 'Utilisateurs'],
-  ])('switches to %s without replacing the current form', async (code, name, title) => {
-    render(<Page />);
-    const draft = screen.getByRole('textbox', { name: 'Draft' });
-    const user = userEvent.setup();
+  it.each([['pt', 'Português', 'Utilizadores']])(
+    'switches to %s without replacing the current form',
+    async (code, name, title) => {
+      render(<Page />);
+      const draft = screen.getByRole('textbox', { name: 'Draft' });
+      const user = userEvent.setup();
 
-    await user.click(screen.getByRole('button', { name: 'Change Language' }));
-    await user.click(await screen.findByRole('menuitemradio', { name }));
+      await user.click(screen.getByRole('button', { name: 'Change Language' }));
+      await screen.findByRole('menuitemradio', { name });
+      expect(screen.getAllByRole('menuitemradio').map((item) => item.textContent)).toEqual([
+        'English',
+        'Português',
+      ]);
+      await user.click(screen.getByRole('menuitemradio', { name }));
 
-    expect(await screen.findByText(title)).toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: 'Draft' })).toBe(draft);
-    expect(draft).toHaveValue('Unsaved value');
-    expect(document.documentElement.lang).toBe(code);
-    expect(document.documentElement.dir).toBe('ltr');
-    expect(localStorage.getItem('i18nextLng')).toBe(code);
-  });
+      expect(await screen.findByText(title)).toBeInTheDocument();
+      expect(screen.getByRole('textbox', { name: 'Draft' })).toBe(draft);
+      expect(draft).toHaveValue('Unsaved value');
+      expect(document.documentElement.lang).toBe(code);
+      expect(document.documentElement.dir).toBe('ltr');
+      expect(localStorage.getItem('i18nextLng')).toBe(code);
+    },
+  );
 
-  it.each(['es-MX', 'fr-CA'])(
+  it.each(['pt-BR', 'pt-PT'])(
     'restores the persisted %s choice when the app starts',
     async (language) => {
       localStorage.setItem('i18nextLng', language);
       await initI18n();
       expect(i18n.resolvedLanguage).toBe(language.split('-')[0]);
-      expect(i18n.t('users.title')).not.toBe('Users');
+      expect(i18n.t('users.title')).toBe('Utilizadores');
     },
   );
 
-  it.each(['es', 'fr'])('switches from Arabic back to left-to-right %s', async (language) => {
-    await i18n.changeLanguage('ar');
-    render(<Page />);
-    expect(document.documentElement.dir).toBe('rtl');
-
-    await act(() => i18n.changeLanguage(language));
-
-    await waitFor(() => expect(document.documentElement.lang).toBe(language));
-    expect(document.documentElement.dir).toBe('ltr');
-  });
-
-  it('uses English when a translated message is absent', async () => {
-    await i18n.changeLanguage('fr');
-    const messages = i18n.getResourceBundle('fr', 'translation') as Record<string, string>;
+  it('uses Portuguese when a translated message is absent', async () => {
+    await i18n.changeLanguage('en');
+    const messages = i18n.getResourceBundle('en', 'translation') as Record<string, string>;
     delete messages['profile.title'];
-    expect(i18n.t('profile.title')).toBe('Profile');
+    expect(i18n.t('profile.title')).toBe('Perfil');
   });
 
-  it('uses English for an unsupported persisted language', async () => {
+  it('uses Portuguese for an unsupported persisted language', async () => {
     localStorage.setItem('i18nextLng', 'xx');
     await initI18n();
-    expect(i18n.resolvedLanguage).toBe('en');
-    expect(i18n.t('users.title')).toBe('Users');
+    expect(i18n.resolvedLanguage).toBe('pt');
+    expect(i18n.t('users.title')).toBe('Utilizadores');
   });
 });

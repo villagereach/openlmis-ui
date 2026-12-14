@@ -35,12 +35,14 @@ export const inventorySearchSchema = tableSearchSchema(INVENTORY_SORT_FIELDS).ex
     .union([z.literal('new'), z.guid()])
     .optional()
     .catch(undefined),
+  deleteItem: z.guid().optional().catch(undefined),
   action: z.enum(['edit', 'status', 'transfer']).optional().catch(undefined),
 });
 
 export type InventorySearch = z.infer<typeof inventorySearchSchema>;
 
 export const CLOSED_INVENTORY_DIALOGS = {
+  deleteItem: undefined,
   item: undefined,
   action: undefined,
 } satisfies Partial<InventorySearch>;
@@ -83,7 +85,7 @@ export function inventorySavedSearch(
   { mode, programId, facilityId }: CompleteSelection,
   savedStatus: EquipmentStatus,
 ): InventorySearch {
-  const { page, functionalStatus, item, action, ...kept } = listSearch;
+  const { page, functionalStatus, item, action, deleteItem, ...kept } = listSearch;
   return {
     ...kept,
     mode,

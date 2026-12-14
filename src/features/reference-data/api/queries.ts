@@ -28,6 +28,7 @@ import {
   fetchOrderablesByTradeItems,
   fetchOrganizations,
   fetchProcessingPeriod,
+  fetchProcessingPeriods,
   fetchProcessingSchedules,
   fetchProgramLookup,
   fetchPrograms,
@@ -49,6 +50,7 @@ import {
   fetchValidReasons,
   type OrderableIdentity,
   type OrderableSearch,
+  type ProcessingPeriodsFilter,
   type SupervisedFacilitiesFilter,
   storedTimeZone,
   type ValidAssignmentsFilter,
@@ -474,6 +476,13 @@ export const requisitionGroupOptions = (id: string, config?: AxiosRequestConfig)
     gcTime: Number.POSITIVE_INFINITY,
   });
 
+export const processingPeriodsOptions = (filter: ProcessingPeriodsFilter) =>
+  queryOptions({
+    queryKey: queryKeys.processingPeriods.list(filter),
+    queryFn: () => fetchProcessingPeriods(filter),
+    staleTime: LOOKUP_STALE_TIME,
+  });
+
 export const processingPeriodOptions = (id: string) =>
   queryOptions({
     queryKey: [...queryKeys.processingPeriods.all, 'lookup', id] as const,
@@ -546,4 +555,22 @@ export const buqSourcesOfFundsOptions = () =>
   queryOptions({
     queryKey: [...queryKeys.buq.all, 'sources'],
     queryFn: ({ signal }) => fetchSourcesOfFunds(signal),
+  });
+
+export const allOrderablesOptions = () =>
+  queryOptions({
+    queryKey: queryKeys.orderables.list({ all: true }),
+    queryFn: async () => {
+      const scope = getSessionScope();
+      const first = await fetchOrderables({ size: 100 });
+      assertSessionScope(scope);
+      const products = [...first.content];
+      for (let page = 1; page < first.totalPages; page++) {
+        const next = await fetchOrderables({ page, size: 100 });
+        assertSessionScope(scope);
+        products.push(...next.content);
+      }
+      return products;
+    },
+    staleTime: LOOKUP_STALE_TIME,
   });

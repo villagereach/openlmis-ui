@@ -36,10 +36,12 @@ export function ShipmentGrid(props: ShipmentGridProps) {
       .filter(
         (line) =>
           availableShipmentPacks(line.stockOnHand, line.product.netContent) === 0 &&
-          validateShipmentFill(
-            line,
-            state.values.lines[shipmentFieldKey(line.key)]?.fill ?? line.fill,
-          ) !== null,
+          (line.saved ||
+            validateShipmentFill(
+              line,
+              state.values.lines[shipmentFieldKey(line.key)]?.fill ?? line.fill,
+              props.unit,
+            ) !== null),
       )
       .map((line) => line.key)
       .join('|'),
@@ -65,7 +67,9 @@ export function ShipmentGrid(props: ShipmentGridProps) {
                   <TableHead key={column}>
                     <DataTableHeaderLabel>
                       <span className="inline-flex items-center gap-1">
-                        {t(`orders.shipment.${column}`)}
+                        {column === 'fill' && props.unit === 'DOSES'
+                          ? t('selv.shipment.fill-doses')
+                          : t(`orders.shipment.${column}`)}
                         {['ordered', 'available', 'remaining'].includes(column) && (
                           <Tooltip>
                             <TooltipTrigger

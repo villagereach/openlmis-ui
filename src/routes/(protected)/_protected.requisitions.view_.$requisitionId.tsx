@@ -12,6 +12,7 @@ import {
   type ComponentProps,
   type ReactNode,
   useCallback,
+  useDeferredValue,
   useEffect,
   useMemo,
   useRef,
@@ -69,6 +70,7 @@ import {
   submitRequisition,
 } from '@/features/requisitions/api/api';
 import {
+  availableCceCapacityOptions,
   requisitionGridQueries,
   requisitionOptions,
   requisitionStatusMessagesOptions,
@@ -100,9 +102,11 @@ import {
 } from '@/features/requisitions/components/requisition-skeletons';
 import { RequisitionTabs } from '@/features/requisitions/components/requisition-tabs';
 import { StockCountDateDialog } from '@/features/requisitions/components/stock-count-date-dialog';
+import { useColdChain } from '@/features/requisitions/hooks/use-cold-chain';
 import { useRequisitionForm } from '@/features/requisitions/hooks/use-requisition-form';
 import { removeApprovedFromLists } from '@/features/requisitions/lib/approval-cache';
 import { isApprovalKind, requisitionCapabilities } from '@/features/requisitions/lib/capabilities';
+import { coldChainExtraData } from '@/features/requisitions/lib/cold-chain';
 import {
   applyRequisitionDraft,
   buildRequisitionDraft,
@@ -431,6 +435,26 @@ function reportRequisitionActionError(error: unknown) {
     reportApiError(error);
 }
 
+type LiveRequisitionProps = {
+  record: RequisitionRecord;
+  form: ReturnType<typeof useRequisitionForm>['form'];
+};
+
+function LiveRequisitionHeader({ record, form }: LiveRequisitionProps) {
+  const draft = useDeferredValue(useStore(form.store, (state) => state.values.draft));
+  return <RequisitionHeader record={applyRequisitionDraft(record, draft)} />;
+}
+
+function LiveRequisitionActionDialog({
+  record,
+  form,
+  ...props
+}: LiveRequisitionProps & ComponentProps<typeof RequisitionActionDialog>) {
+  const draft = useStore(form.store, (state) => state.values.draft);
+  const coldChain = useColdChain(applyRequisitionDraft(record, draft));
+  return <RequisitionActionDialog {...props} excess={coldChain.excess} />;
+}
+
 function RequisitionBody({
   data,
   quantity,
@@ -687,6 +711,27 @@ function RequisitionBody({
       }
     }
     const sentDraft = JSON.stringify(latest.current.editor.form.state.values.draft);
+    const [productsQuery, approvedQuery, periodQuery] = requisitionGridQueries(sent);
+    const [sentProducts, sentApproved, sentPeriod] = await Promise.all([
+      queryClient.ensureQueryData(productsQuery),
+      queryClient.ensureQueryData(approvedQuery),
+      queryClient.ensureQueryData(periodQuery),
+    ]);
+    const capacityState = queryClient.getQueryState(
+      availableCceCapacityOptions(sent.facility.id).queryKey,
+    );
+    const capacity =
+      capacityState?.status === 'success' && capacityState.fetchStatus === 'idle'
+        ? (capacityState.data as number)
+        : undefined;
+    sent.extraData = coldChainExtraData(
+      sent,
+      sentProducts,
+      capacity,
+      sentApproved,
+      sentPeriod.durationInMonths,
+    );
+    assertSessionScope(scope);
     attemptedSave.current = sent;
     let response: RequisitionRecord;
     try {
@@ -1301,7 +1346,7 @@ function RequisitionBody({
               errorComponent={SectionError}
               pendingFallback={<RequisitionHeaderSkeleton record={record} />}
             >
-              <RequisitionHeader record={record} />
+              <LiveRequisitionHeader record={record} form={editor.form} />
             </QueryBoundary>
             <QueryBoundary
               resetKey={record.id}
@@ -1383,7 +1428,9 @@ function RequisitionBody({
         )}
       />
       {action && (
-        <RequisitionActionDialog
+        <LiveRequisitionActionDialog
+          record={record}
+          form={editor.form}
           action={action}
           pending={pending}
           onClose={() => setAction(null)}
@@ -1505,7 +1552,7 @@ function RequisitionBody({
             });
             const page =
               Math.floor(
-                lines.findIndex((model) => model.line.id === target.id) / (search.detailSize ?? 10),
+                lines.findIndex((model) => model.line.id === target.id) / (search.detailSize ?? 25),
               ) + 1;
             void router
               .navigate({

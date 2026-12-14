@@ -67,12 +67,13 @@ container builds and serves fine but every login fails with
 
 `VITE_BASE_PATH` stays a build input, since it is compiled into asset URLs.
 
-`DEFAULT_ISSUE_REASON_ID` is a container environment variable holding the id of the reason to
-preselect on new Issue lines. If it is one of the listed issue reasons, Reason becomes required.
-If it is empty or is not one of those reasons, no reason is preselected and Reason stays optional.
-
-`DEFAULT_RECEIVE_REASON_ID` works the same way for new Receive lines and the listed receive
-reasons.
+`DEFAULT_ISSUE_REASON_ID` locks every editable Issue line to the configured reason.
+`DEFAULT_RECEIVE_REASON_ID` does the same for Receive. Comments remain available. The app reads
+these reasons by id; they do not need to be on the facility's assigned list. An unreadable id
+prevents the editor opening. Editable drafts adopt the default while keeping comments, and
+queued or submitted events retain their original reason. Home downloads include both configured
+reasons; older downloads without them need refreshing. With no configured id, the normal reason
+list remains available.
 
 `KIT_UNPACK_REASON_ID` names the reason for taking kits out of stock. It must be a debit reason
 in the Aggregation category and match stockmanagement's `stockmanagement.kit.unpack.reasonId`.

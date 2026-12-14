@@ -30,7 +30,6 @@ const ADMIN_LISTS = [
   'roles',
   'service-accounts',
   'supervisory-nodes',
-  'supply-lines',
   'supply-partners',
   'system-notifications',
   'users',

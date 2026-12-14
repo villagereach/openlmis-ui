@@ -157,7 +157,7 @@ export function DeviceEventRecovery({
         else if (choice === 'copy')
           await navigate({
             to: EVENT_KINDS[event.kind].editorRoute,
-            params: { programId: event.programId },
+            params: { programId: event.programId, facilityId: event.facilityId },
             replace: true,
           });
         else {

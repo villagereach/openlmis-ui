@@ -52,3 +52,10 @@ export type InventoryProductGroup = { orderable: Orderable; lines: InventoryLine
 export type InventoryCategoryBand = { category: string; groups: InventoryProductGroup[] };
 
 export const INVENTORY_FORMAT_VERSION = 1;
+
+export type PhysicalInventoryHistory = PhysicalInventoryDraft & {
+  isDraft: boolean;
+  isStarter?: boolean;
+  occurredDate?: string | null;
+  signature?: string | null;
+};

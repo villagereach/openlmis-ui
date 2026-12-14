@@ -159,10 +159,7 @@ function DigestForm({ userId, configurations, subscriptions }: DigestFormProps) 
   const changes = countDigestChanges(savedRows, rows);
   const guard = useDiscardGuard(changes > 0);
 
-  const channels = (useDigest: boolean) => [
-    { value: 'EMAIL', label: t('profile.notifications.email') },
-    { value: 'SMS', label: t('profile.notifications.sms'), disabled: useDigest },
-  ];
+  const channels = [{ value: 'EMAIL', label: t('profile.notifications.email') }];
   const frequencies = FREQUENCIES.map((value) => ({
     value,
     label: t(`profile.notifications.${value}`),
@@ -183,7 +180,7 @@ function DigestForm({ userId, configurations, subscriptions }: DigestFormProps) 
         <form.AppField name={`rows[${index}].channel`}>
           {(field) => (
             <field.SelectField
-              items={channels(row.useDigest)}
+              items={channels}
               label={named(t('profile.notifications.channel'))}
               layout="inline"
             />

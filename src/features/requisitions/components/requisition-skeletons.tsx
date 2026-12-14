@@ -92,7 +92,6 @@ export function RequisitionHeaderSkeleton({ record }: { record?: RequisitionReco
   const fields = [
     'requisitions.requisition.facility',
     'requisitions.requisition.operated-by',
-    'requisitions.requisition.district',
     'requisitions.requisition.region',
     'requisitions.requisition.period',
     ...(record?.datePhysicalStockCountCompleted
@@ -249,7 +248,7 @@ const PENDING_COLUMNS = [
   'approved',
   'remarks',
 ] as const;
-const PAGE_ROWS = toPaginationState({}).pageSize;
+const PAGE_ROWS = toPaginationState({}, 25).pageSize;
 
 function RequisitionGridPending({
   canSwitch = false,

@@ -5,12 +5,14 @@ import {
   type RequisitionSearch,
   requisitionSearchSchema,
 } from '@/features/requisitions/lib/search-facilities';
+import type { SelvDistrictSearch } from '@/features/requisitions/lib/selv-batch-summary';
 import type { ApprovalListRow } from '@/features/requisitions/lib/types';
 
 export type RequisitionReturn =
   | { to: '/requisitions/view'; search: RequisitionSearch }
   | { to: '/requisitions/initiate'; search: InitiateSearch }
-  | { to: '/requisitions/approve'; search: ApprovalSearch };
+  | { to: '/requisitions/approve'; search: ApprovalSearch }
+  | { to: '/requisitions/selv-approval-list'; search: SelvDistrictSearch };
 export const returnState = (target: RequisitionReturn): HistoryState => ({
   requisitionReturn: target,
 });

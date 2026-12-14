@@ -5,7 +5,10 @@ import { type LucideIcon, SettingsIcon, UserIcon } from 'lucide-react';
 import { useCallback, useMemo } from 'react';
 import { useDeviceWork } from '@/components/app-shell/device-work';
 import { rightsOptions } from '@/features/auth/api/queries';
-import { requisitionViewNodes } from '@/features/auth/lib/requisition-access';
+import {
+  requisitionViewNodes,
+  supervisoryNodesWithRight,
+} from '@/features/auth/lib/requisition-access';
 import { RIGHTS } from '@/features/auth/lib/rights';
 import { useLoginData } from '@/features/auth/store/login-data';
 import { userRecordOptions } from '@/features/reference-data/api/queries';
@@ -15,6 +18,7 @@ import { type FeatureFlagKey, useFlag } from '@/lib/feature-flags';
 import { hasOfflineCapability, isOfflineCapable } from '@/lib/offline-pages';
 import { useOnline } from '@/lib/online';
 import { routeRights } from '@/lib/route-rights';
+import { SELV_BATCH_NAV_PATH, SELV_BATCH_NAV_RIGHT } from '@/lib/selv-batch-nav';
 import type { LiveNavGroup, LiveNavItem, LiveNavLink } from '@/lib/types';
 
 type RightsLookup = (to: string) => readonly string[] | undefined;
@@ -36,6 +40,8 @@ export function canOpen(
   offline = false,
 ) {
   if (to === '/home' || to === '/profile') return true;
+  if (to === SELV_BATCH_NAV_PATH)
+    return Boolean(rights?.has(SELV_BATCH_NAV_RIGHT) && rights.has(RIGHTS.requisitionApprove));
   if (to === '/offline-events' && (hasDeviceEvents || offline)) return true;
   return Boolean(to && rightsFor(to)?.some((name) => rights?.has(name)));
 }
@@ -64,10 +70,15 @@ export function navWithinRights(
     .filter((group) => group.items.length > 0);
 }
 
-function useSignedInRights() {
+function useSignedInRights(includeApproval = false) {
   const userId = useLoginData((state) => state.referenceDataUserId);
   const { data: rights } = useQuery({ ...rightsOptions(userId ?? ''), enabled: Boolean(userId) });
-  const lookup = Boolean(userId && rights && !rights.has(RIGHTS.requisitionView));
+  const lookup = Boolean(
+    userId &&
+      rights &&
+      (!rights.has(RIGHTS.requisitionView) ||
+        (includeApproval && rights.has(RIGHTS.requisitionApprove))),
+  );
   const user = useQuery({
     ...userRecordOptions(userId ?? '', { connectionStatus: false }),
     enabled: lookup,
@@ -82,15 +93,21 @@ function useSignedInRights() {
   });
   return useMemo(() => {
     if (!lookup || !user.isSuccess || !roles.isSuccess) return rights;
-    if (!requisitionViewNodes(user.data, roles.data).length) return rights;
-    return new Set([...(rights ?? []), RIGHTS.requisitionView]);
-  }, [lookup, rights, user.isSuccess, user.data, roles.isSuccess, roles.data]);
+    const extra = [];
+    if (requisitionViewNodes(user.data, roles.data).length) extra.push(RIGHTS.requisitionView);
+    if (
+      includeApproval &&
+      supervisoryNodesWithRight(user.data, roles.data, RIGHTS.requisitionApprove).length
+    )
+      extra.push(SELV_BATCH_NAV_RIGHT);
+    return extra.length ? new Set([...(rights ?? []), ...extra]) : rights;
+  }, [lookup, rights, user.isSuccess, user.data, roles.isSuccess, roles.data, includeApproval]);
 }
 
 /** The signed-in user's nav, for the sidebar and the command palette. */
 export function useNavGroups() {
   const rightsFor = useRouteRightsLookup();
-  const rights = useSignedInRights();
+  const rights = useSignedInRights(true);
   const { hasDeviceEvents } = useDeviceWork();
   const online = useOnline();
   const createOrders = useFlag('SHOW_REQUISITION_LESS_ORDER');
@@ -118,7 +135,7 @@ export function useNavGroups() {
 /** Whether the signed-in user may open a nav page, e.g. before linking to it in a breadcrumb. */
 export function useCanOpen() {
   const rightsFor = useRouteRightsLookup();
-  const rights = useSignedInRights();
+  const rights = useSignedInRights(true);
   const { hasDeviceEvents } = useDeviceWork();
   const online = useOnline();
   return (to: LiveNavLink['to']) =>

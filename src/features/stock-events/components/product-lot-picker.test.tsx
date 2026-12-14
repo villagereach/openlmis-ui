@@ -1,5 +1,5 @@
 import { onlineManager, QueryClient } from '@tanstack/react-query';
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createInstance } from 'i18next';
 import ICU from 'i18next-icu';
@@ -438,7 +438,8 @@ describe('ProductLotPicker with approved products', () => {
     await user.click(screen.getByRole('option', { name: 'Show More' }));
     await screen.findByRole('option', { name: 'Product 119' });
     expect(screen.getByRole('option', { name: 'Product 000' })).toBeInTheDocument();
-    await user.type(product, 'PRODUCT 119');
+    await user.click(product);
+    await user.paste('PRODUCT 119');
     await waitFor(() =>
       expect(screen.queryByRole('option', { name: 'Product 000' })).not.toBeInTheDocument(),
     );
@@ -453,7 +454,9 @@ describe('ProductLotPicker with approved products', () => {
     );
     await user.click(screen.getByRole('combobox', { name: 'Lot Code' }));
     await user.click(screen.getByRole('option', { name: 'Add New Lot' }));
-    await user.type(screen.getByRole('textbox', { name: 'New Lot Code' }), 'new-1');
+    fireEvent.change(screen.getByRole('textbox', { name: 'New Lot Code' }), {
+      target: { value: 'new-1' },
+    });
     await user.click(screen.getByRole('button', { name: 'Open Calendar Expiry Date' }));
     await user.selectOptions(
       await screen.findByRole('combobox', { name: 'Choose the Year' }),

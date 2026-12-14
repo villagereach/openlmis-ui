@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { emptyShipmentTransport } from '@/features/orders/lib/selv-shipment';
 import {
   shipmentConfirmBody,
   shipmentCreateBody,
@@ -47,10 +48,15 @@ it('saves line ids, null lots, notes and fills in packs without UI fields', () =
     ],
   });
 });
-it('confirms with the existing notes and pack quantities, excluding draft and line ids', () => {
+it('confirms with the date, existing notes and pack quantities, excluding draft and line ids', () => {
   expect(
-    shipmentConfirmBody({ id: 'draft', order: { id: 'order' }, notes: 'keep' }, lines),
+    shipmentConfirmBody({ id: 'draft', order: { id: 'order' }, notes: 'keep' }, lines, {
+      shipmentDate: '2026-03-01',
+      ...emptyShipmentTransport,
+    }),
   ).toEqual({
+    shipmentDate: '2026-03-01',
+    extraData: {},
     order: { id: 'order' },
     notes: 'keep',
     lineItems: [

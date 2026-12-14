@@ -19,6 +19,7 @@ export type AssignmentsQuery = {
   sort: string[];
   programId?: string;
   facilityId?: string;
+  geographicZoneId?: string;
 };
 
 export type AssignmentBody = {

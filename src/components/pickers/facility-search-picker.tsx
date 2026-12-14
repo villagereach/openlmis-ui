@@ -25,6 +25,7 @@ export function FacilitySearchPicker({
   applied,
   onDraftChange,
   onSearch,
+  optional = false,
 }: {
   options: { id: string; name: string | null; code: string }[];
   label: string;
@@ -32,6 +33,7 @@ export function FacilitySearchPicker({
   clearLabel: string;
   emptyMessage: string;
   applied?: string;
+  optional?: boolean;
   onDraftChange: (facility: string | null) => void;
   onSearch: (facility: string) => void;
 }) {
@@ -39,7 +41,7 @@ export function FacilitySearchPicker({
   const formRef = useRef<HTMLFormElement>(null);
   const start = options.some(({ id }) => id === applied)
     ? applied
-    : !applied && options.length === 1
+    : !optional && !applied && options.length === 1
       ? options[0]?.id
       : '';
   const items = useMemo(
@@ -54,11 +56,11 @@ export function FacilitySearchPicker({
   const form = useAppForm({
     defaultValues: { facility: (start ?? '') as string | null },
     validationLogic: revalidateLogic({ mode: 'submit', modeAfterSubmission: 'change' }),
-    validators: { onDynamic: schema },
+    validators: { onDynamic: optional ? z.object({ facility: z.string().nullable() }) : schema },
     listeners: { onChange: ({ formApi }) => onDraftChange(formApi.state.values.facility) },
     onSubmit: ({ value, formApi }) => {
-      if (!value.facility) return;
-      onSearch(value.facility);
+      if (!optional && !value.facility) return;
+      onSearch(value.facility ?? '');
       formApi.reset(value);
     },
     onSubmitInvalid: () =>
@@ -68,11 +70,11 @@ export function FacilitySearchPicker({
   });
   const previousApplied = useRef(applied);
   useEffect(() => {
-    if (previousApplied.current !== applied || !form.state.values.facility) {
+    if (previousApplied.current !== applied || (!optional && !form.state.values.facility)) {
       form.reset({ facility: start ?? '' });
     }
     previousApplied.current = applied;
-  }, [form, start, applied]);
+  }, [form, start, applied, optional]);
   return (
     <form
       noValidate
@@ -84,7 +86,7 @@ export function FacilitySearchPicker({
     >
       <SelectorFrame
         search={
-          <Button disabled={options.length === 0} size="lg" type="submit">
+          <Button disabled={!optional && options.length === 0} size="lg" type="submit">
             <SearchIcon data-icon="inline-start" />
             {t('facility-program.search')}
           </Button>
@@ -99,7 +101,7 @@ export function FacilitySearchPicker({
               label={label}
               virtualized
               placeholder={placeholder}
-              required
+              required={!optional}
               size="lg"
             />
           )}

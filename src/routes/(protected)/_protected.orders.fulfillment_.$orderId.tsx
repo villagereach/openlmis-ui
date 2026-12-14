@@ -21,6 +21,8 @@ import {
   shipmentStockFilter,
 } from '@/features/orders/lib/shipment-entry';
 import { deploymentTimeZoneOptions } from '@/features/reference-data/api/queries';
+import { fetchPhysicalInventoryHistory } from '@/features/stock-events/api/physical-inventory-api';
+import { physicalInventoryHistoryOptions } from '@/features/stock-events/api/physical-inventory-queries';
 import { facilityGrants, programGrants } from '@/lib/permissions';
 import { RIGHTS } from '@/lib/rights';
 import { assertSessionScope, getSessionScope } from '@/lib/session-scope';
@@ -89,6 +91,17 @@ function ShipmentPage() {
   return (
     <ShipmentScreen
       orderId={order.id}
+      inventory={{
+        queryKey: physicalInventoryHistoryOptions({
+          facilityId: order.supplyingFacility.id,
+          programId: order.program.id,
+        }).queryKey,
+        queryFn: () =>
+          fetchPhysicalInventoryHistory({
+            facilityId: order.supplyingFacility.id,
+            programId: order.program.id,
+          }),
+      }}
       access={access}
       onReturn={() =>
         navigate<RegisteredRouter, string, string>(

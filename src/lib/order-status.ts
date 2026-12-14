@@ -41,7 +41,7 @@ export const ORDER_STATUS_TONES = {
   'secondary' | 'info' | 'warning' | 'success' | 'destructive'
 >;
 
-export const VIEW_FILTER_STATUSES = ORDER_STATUSES.filter((status) => status !== 'CREATING');
+export const VIEW_FILTER_STATUSES = ORDER_STATUSES;
 export const FULFILL_STATUSES = ['ORDERED', 'FULFILLING'] as const;
 
 export const POD_STATUSES = [

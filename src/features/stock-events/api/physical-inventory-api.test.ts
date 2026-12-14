@@ -122,10 +122,13 @@ it('prints through a blob request without a token in the URL', async () => {
   const report = new Blob(['pdf'], { type: 'application/pdf' });
   vi.mocked(client.get).mockResolvedValue({ data: report });
   expect(await fetchPhysicalInventoryReport('draft', true, 'ar')).toBe(report);
-  expect(client.get).toHaveBeenCalledWith('/physicalInventories/draft', {
-    params: { format: 'pdf', showInDoses: true, lang: 'ar' },
-    responseType: 'blob',
-  });
+  expect(client.get).toHaveBeenCalledWith(
+    '/reports/templates/common/968b4abc-ea64-4285-9f46-64544d8af37e/pdf?physInventoryId=draft&lang=ar',
+    {
+      params: undefined,
+      responseType: 'blob',
+    },
+  );
 });
 
 it('starts known product reads with fulfills and fetches only extra fulfill ids', async () => {

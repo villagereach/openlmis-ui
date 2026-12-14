@@ -5,6 +5,7 @@ import { RIGHTS } from '@/features/auth/lib/rights';
 import { router } from '@/integrations/tanstack-router';
 import { isNavParent, LIVE_NAV_GROUPS } from '@/lib/config';
 import { routeRights } from '@/lib/route-rights';
+import { SELV_BATCH_NAV_RIGHT } from '@/lib/selv-batch-nav';
 import type { LiveNavGroup } from '@/lib/types';
 
 const openRoutes = new Set([
@@ -15,6 +16,9 @@ const openRoutes = new Set([
   '/profile/notifications',
 ]);
 const redirects = new Set([
+  '/administration/one-network-integration',
+  '/stock-management/unpack',
+  '/stock-management/unpack/$programId',
   '/administration/rejection-reason-categories/$id',
   '/administration/rejection-reasons/$id',
 ]);
@@ -48,7 +52,6 @@ it('resolves live menu links and account links to routes', () => {
     '/stock-management/adjustments',
     '/stock-management/issue',
     '/stock-management/receive',
-    '/stock-management/unpack',
   ]) {
     expect(livePaths).toContain(to);
   }
@@ -87,7 +90,7 @@ it('filters the real menu and account links for no rights, some rights and all r
   ]);
   expect(canOpen('/settings', some, rightsFor)).toBe(false);
 
-  const all = new Set(Object.values(RIGHTS));
+  const all = new Set([...Object.values(RIGHTS), SELV_BATCH_NAV_RIGHT]);
   expect(visible(all)).toEqual(links(LIVE_NAV_GROUPS).map((link) => link.to));
   expect(canOpen('/settings', all, rightsFor)).toBe(true);
 });
@@ -209,12 +212,10 @@ it.each([
   ['/administration/reasons', [RIGHTS.stockCardLineItemReasonsManage], RIGHTS.stockAdjust],
   ['/administration/system-notifications', [RIGHTS.systemNotificationsManage], RIGHTS.usersManage],
   ['/administration/lots', [RIGHTS.lotsManage], RIGHTS.orderablesManage],
-  ['/administration/one-network-integration', [RIGHTS.systemSettingsManage], RIGHTS.usersManage],
   ['/reports', [RIGHTS.reportsView], RIGHTS.usersManage],
   ['/stock-management/adjustments', [RIGHTS.stockAdjust], RIGHTS.stockCardsView],
   ['/stock-management/issue', [RIGHTS.stockAdjust], RIGHTS.stockCardsView],
   ['/stock-management/receive', [RIGHTS.stockAdjust], RIGHTS.stockCardsView],
-  ['/stock-management/unpack', [RIGHTS.stockAdjust], RIGHTS.stockCardsView],
   ['/stock-management/physical-inventory', [RIGHTS.stockInventoriesEdit], RIGHTS.stockCardsView],
   [
     '/orders/fulfillment/$orderId',

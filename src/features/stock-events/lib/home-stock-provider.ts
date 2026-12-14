@@ -35,6 +35,15 @@ export const HOME_STOCK_ACCEPTANCE: Record<
   6: acceptsMinimum(6),
 };
 
+export function selvHomeStockAcceptance(
+  minimum: HomeStockFormat,
+  reasonId: string | undefined,
+): DownloadAcceptance<HomeStockBundle, HomeStockScope> {
+  return (record, access, scope) =>
+    HOME_STOCK_ACCEPTANCE[minimum](record, access, scope) &&
+    (!reasonId || !!record.configuredReasons?.some((reason) => reason.id === reasonId));
+}
+
 export function homeStockProvider(fetch = fetchHomeStockBundle) {
   return defineDownloadProvider<DownloadScope & HomeStockScope, HomeStockBundle>({
     id: 'home-stock',

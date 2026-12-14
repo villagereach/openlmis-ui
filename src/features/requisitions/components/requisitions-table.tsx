@@ -68,7 +68,7 @@ const rowId = (row: RequisitionSearchResult) => row.id;
 type Props = {
   cards: boolean;
   refresh?: number;
-  search: RequisitionSearch & { facility: string };
+  search: RequisitionSearch;
   columns: ColumnVisibilityState;
   onSearchChange: SearchChange<RequisitionSearch>;
 };

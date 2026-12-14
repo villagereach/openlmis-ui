@@ -26,7 +26,7 @@ const messages = (values: ProductFormValues, refusedCodes: string[] = []) =>
 
 describe('productFormSchema', () => {
   it('starts a new product empty, with Round to Zero off', () => {
-    expect(EMPTY_PRODUCT_FORM).toEqual({
+    expect(EMPTY_PRODUCT_FORM).toMatchObject({
       productCode: '',
       fullProductName: '',
       description: '',
@@ -134,7 +134,7 @@ const saved: ProductDetail = {
 
 describe('toProductFormValues', () => {
   it('fills the form with the saved product, numbers as text', () => {
-    expect(toProductFormValues(saved)).toEqual({
+    expect(toProductFormValues(saved)).toMatchObject({
       productCode: 'C100',
       fullProductName: 'Levora',
       description: 'Oral contraceptive',

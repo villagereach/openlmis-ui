@@ -69,7 +69,7 @@ export const cceInventoryTour: Tour = {
       ...ON_LIST,
       column: 'cce-inventory.actions',
       title: 'onboarding.cce-inventory.open.title',
-      content: 'onboarding.cce-inventory.open.content',
+      content: 'onboarding.cce-inventory.selv-actions',
       placement: 'inline-start',
     },
   ],

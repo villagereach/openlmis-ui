@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { Logo } from '@/components/app-shell/logo';
 import {
   DEFAULT_APP_CONFIGURATION,
-  DEFAULT_LOGO_URL,
+  DEFAULT_HEADER_LOGO_URL,
   parseAppConfiguration,
   setAppConfiguration,
 } from '@/lib/app-configuration';
@@ -33,12 +33,15 @@ describe('Logo', () => {
 
     fireEvent.error(screen.getByRole('img'));
 
-    expect(screen.getByRole('img')).toHaveAttribute('src', DEFAULT_LOGO_URL);
+    expect(screen.getByRole('img')).toHaveAttribute('src', DEFAULT_HEADER_LOGO_URL);
   });
 
   it('shows the built-in logo when nothing is configured', () => {
     render(<Logo />);
 
-    expect(screen.getByRole('img', { name: 'OpenLMIS' })).toHaveAttribute('src', DEFAULT_LOGO_URL);
+    expect(screen.getByRole('img', { name: 'SELV-V3 OpenLMIS' })).toHaveAttribute(
+      'src',
+      DEFAULT_HEADER_LOGO_URL,
+    );
   });
 });

@@ -20,22 +20,24 @@ export const assignmentsSearchSchema = tableSearchSchema(['name'])
     /** The facility doing the issuing or receiving, not the row's name. */
     facilityId: idSchema,
     programId: idSchema,
+    geographicZoneId: idSchema,
     assignment: z.literal('new').optional().catch(undefined),
   });
 
 export type AssignmentsSearch = z.infer<typeof assignmentsSearchSchema>;
 
 export const CLEARED_ASSIGNMENT_FILTERS = {
+  geographicZoneId: undefined,
   facilityId: undefined,
   programId: undefined,
   page: undefined,
 } satisfies Partial<AssignmentsSearch>;
 
 export const hasAssignmentFilters = (search: AssignmentsSearch) =>
-  Boolean(search.facilityId || search.programId);
+  Boolean(search.facilityId || search.programId || search.geographicZoneId);
 
 export const assignmentFilterKey = (search: AssignmentsSearch) =>
-  `${search.facilityId ?? ''}|${search.programId ?? ''}`;
+  `${search.facilityId ?? ''}|${search.programId ?? ''}|${search.geographicZoneId ?? ''}`;
 
 /** The server takes the facility and the program only as a pair. */
 export const isHalfFiltered = (search: AssignmentsSearch) =>
@@ -48,5 +50,6 @@ export function toAssignmentsQuery(search: AssignmentsSearch): AssignmentsQuery 
     query.facilityId = search.facilityId;
     query.programId = search.programId;
   }
+  if (search.geographicZoneId) query.geographicZoneId = search.geographicZoneId;
   return query;
 }

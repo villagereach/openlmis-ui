@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { EventForm } from '@/features/stock-events/hooks/use-event-form';
 import { announceDeviceSave } from '@/features/stock-events/lib/device-save-announcement';
 import { type EventLine, refreshStockEventLines } from '@/features/stock-events/lib/event-form';
+import { lockEventLineReasons } from '@/features/stock-events/lib/selv-event-policy';
 import { createStockEventWriter } from '@/features/stock-events/lib/stock-event-autosave';
 import {
   createStockEventContext,
@@ -21,6 +22,7 @@ export function useStockEventAutosave(
   cards: readonly EventStockCard[] | undefined,
   today: string,
   generation: () => string | undefined = () => undefined,
+  defaultReasonId?: string,
 ) {
   const [state, setState] = useState<DraftSaveState>({ status: 'loading' });
   const [busy, setBusy] = useState(false);
@@ -38,15 +40,18 @@ export function useStockEventAutosave(
   const applyStoredLines = useCallback(
     (restored: EventLine[]) => {
       const currentCards = snapshots.current.cards;
-      const lines = currentCards
-        ? refreshStockEventLines(restored, currentCards, snapshots.current.today, kind)
-        : restored;
+      const lines = lockEventLineReasons(
+        currentCards
+          ? refreshStockEventLines(restored, currentCards, snapshots.current.today, kind)
+          : restored,
+        defaultReasonId,
+      );
       restoring.current = true;
       form.setFieldValue('lines', lines);
       restoring.current = false;
       return lines;
     },
-    [form, kind],
+    [form, kind, defaultReasonId],
   );
   useEffect(() => {
     if (!enabled) return;

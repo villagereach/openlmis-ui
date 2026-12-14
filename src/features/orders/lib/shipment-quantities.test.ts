@@ -15,7 +15,7 @@ it.each([1, 10, 20, 84])('truncates whole packs at pack size %s', (nc) => {
   });
   expect(lineQuantities(1, 1000, 1, nc, 'DOSES')).toEqual({
     ordered: nc,
-    fill: 1,
+    fill: nc,
     available: packs * nc,
     remaining: (packs - 1) * nc,
   });
@@ -41,7 +41,7 @@ it('sums mixed packs in each unit but uses the group pack size for remaining dos
   });
   expect(groupQuantities(4, lines, 84, 'DOSES')).toEqual({
     ordered: 336,
-    fill: 3,
+    fill: 50,
     available: 80,
     remaining: 168,
   });
