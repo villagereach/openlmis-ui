@@ -29,6 +29,9 @@ vi.mock('@/components/app-shell/nav-access', () => ({ useCanOpen: () => () => tr
 vi.mock('@/features/auth/api/api', () => ({
   fetchPermissionStrings: vi.fn(async () => ['REQUISITION_APPROVE']),
 }));
+vi.mock('@/lib/locale-settings-api', () => ({
+  fetchCurrencySettings: vi.fn(async () => ({ timeZoneId: 'UTC' })),
+}));
 vi.mock('@/features/reference-data/api/api', () => ({
   fetchUserRecord: vi.fn(async () => ({
     id: 'user',
@@ -37,7 +40,6 @@ vi.mock('@/features/reference-data/api/api', () => ({
   fetchRoles: vi.fn(async () => [{ id: 'role', rights: [{ name: 'REQUISITION_APPROVE' }] }]),
   fetchUserPrograms: vi.fn(async () => [{ id: program, name: 'Vaccines' }]),
   fetchProcessingPeriods: vi.fn(async () => [{ id: period, name: 'January' }]),
-  fetchCurrencySettings: vi.fn(async () => ({ timeZoneId: 'UTC' })),
   storedTimeZone: vi.fn(() => 'UTC'),
 }));
 vi.mock('@/features/requisitions/api/selv-batch-api', async (original) => ({

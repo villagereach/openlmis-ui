@@ -45,6 +45,9 @@ vi.mock('@/components/app-shell/app-shell-skeleton', () => ({
 }));
 
 vi.mock('@/features/auth/api/api', () => ({ fetchPermissionStrings: vi.fn() }));
+vi.mock('@/lib/locale-settings-api', () => ({
+  fetchCurrencySettings: vi.fn(async () => ({ timeZoneId: 'UTC' })),
+}));
 vi.mock('@/features/reference-data/api/api', () => ({
   fetchReasons: vi.fn(),
   fetchReason: vi.fn(),
@@ -57,7 +60,6 @@ vi.mock('@/features/reference-data/api/api', () => ({
   fetchValidReasons: vi.fn(),
   fetchValidAssignments: vi.fn(),
   storedTimeZone: () => 'UTC',
-  fetchCurrencySettings: vi.fn(async () => ({ timeZoneId: 'UTC' })),
 }));
 
 vi.mock('@/features/stock-events/api/api', () => ({
